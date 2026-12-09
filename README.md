@@ -61,7 +61,9 @@ cp apps/api/.env.example apps/api/.env   # điền MONGODB_URI, JWT_SECRET
 npm run dev:api
 ```
 
-API: `GET /health`, `GET /api/courts/:courtId/availability?date=YYYY-MM-DD`, `POST /api/bookings`, `POST /api/bookings/:id/cancel`.
+Tạo admin đầu tiên: `npm run create-admin -w apps/api -- <phone> <password> "<name>"`. Chạy test: `npm test -w apps/api`.
+
+Danh sách endpoint: [docs/api.md](docs/api.md).
 
 ## Khởi tạo mobile app
 
@@ -77,6 +79,7 @@ Sau đó thêm `"name": "mobile"` trong `apps/mobile/package.json` để dùng `
 - [x] Thiết kế database
 - [ ] UI/UX trên Figma
 - [ ] Backend API
+  - [x] Authentication + Users
 - [ ] Mobile app
 - [ ] Admin + Owner portal
 - [ ] Bản đồ, thông báo, thanh toán
