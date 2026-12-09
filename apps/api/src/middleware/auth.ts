@@ -1,7 +1,6 @@
 import type { RequestHandler } from "express";
-import jwt from "jsonwebtoken";
 import type { UserRole } from "@booking-sport/shared";
-import { env } from "../config/env";
+import { verifyAccessToken } from "../modules/auth/token";
 import { HttpError } from "../utils/errors";
 
 export interface AuthUser {
@@ -18,22 +17,26 @@ declare global {
   }
 }
 
+/**
+ * Xác thực access token (Authorization: Bearer <token>).
+ * Access token sống ngắn (mặc định 15 phút); khi user bị khóa, refresh sẽ bị từ chối.
+ */
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const token = req.headers.authorization?.replace(/^Bearer /, "");
   if (!token) return next(new HttpError(401, "Chưa đăng nhập"));
   try {
-    req.user = jwt.verify(token, env.JWT_SECRET) as AuthUser;
+    const p = verifyAccessToken(token);
+    req.user = { id: p.sub, role: p.role };
     next();
   } catch {
-    next(new HttpError(401, "Token không hợp lệ"));
+    next(new HttpError(401, "Token không hợp lệ hoặc đã hết hạn"));
   }
 };
 
 export const requireRole =
   (...roles: UserRole[]): RequestHandler =>
   (req, _res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return next(new HttpError(403, "Không có quyền"));
-    }
+    if (!req.user) return next(new HttpError(401, "Chưa đăng nhập"));
+    if (!roles.includes(req.user.role)) return next(new HttpError(403, "Không có quyền"));
     next();
   };
