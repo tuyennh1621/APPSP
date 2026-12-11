@@ -1,0 +1,30 @@
+# Render Blueprint: backend SportBook API
+# Deploy: Render Dashboard -> New -> Blueprint -> chọn repo này.
+# MONGODB_URI phải tự điền (Atlas cần cho phép IP 0.0.0.0/0 vì Render free không có IP tĩnh).
+services:
+  - type: web
+    name: sportbook-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: develop
+    buildCommand: npm ci --workspace apps/api --workspace packages/shared --include-workspace-root && npm run build:api
+    startCommand: npm start -w apps/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 15m
+      - key: REFRESH_TOKEN_TTL
+        value: 30d
+      - key: BOOKING_HOLD_MINUTES
+        value: "10"
