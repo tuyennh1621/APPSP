@@ -11,8 +11,9 @@
     "build:shared": "npm run build -w packages/shared",
     "dev:api": "npm run build:shared && npm run dev -w apps/api",
     "build:api": "npm run build:shared && npm run build -w apps/api",
-    "dev:mobile": "npm run start -w apps/mobile",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "dev:mobile": "npm run build:shared && npm run start -w apps/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:web": "npm run build:shared && npm run web -w apps/mobile"
   },
   "engines": {
     "node": ">=20"
