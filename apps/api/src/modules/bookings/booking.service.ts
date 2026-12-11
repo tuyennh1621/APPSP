@@ -3,35 +3,50 @@ import type { AvailabilitySlot, CreateBookingInput } from "@booking-sport/shared
 import { env } from "../../config/env";
 import { emitCourtUpdated } from "../../realtime/socket";
 import { ConflictError, HttpError, NotFoundError } from "../../utils/errors";
-import { addMinutes, dayOfWeek, fromMinutes, toMinutes } from "../../utils/time";
+import { addMinutes, dayOfWeek, fromMinutes, toMinutes, vnNow } from "../../utils/time";
 import { CourtModel } from "../venues/court.model";
 import { PricingRuleModel } from "../venues/pricingRule.model";
 import { BookingModel } from "./booking.model";
 import { SlotLockModel } from "./slotLock.model";
 
+type SlotInfo = { price: number; end: string };
+
 /** Bảng giá từng slot của sân trong ngày, sinh từ pricingRules. */
-async function slotPrices(courtId: string, date: string): Promise<Map<string, number>> {
+async function slotPrices(courtId: string, date: string): Promise<Map<string, SlotInfo>> {
   const rules = await PricingRuleModel.find({ courtId, daysOfWeek: dayOfWeek(date) }).lean();
-  const prices = new Map<string, number>();
+  const prices = new Map<string, SlotInfo>();
   for (const rule of rules) {
     const end = toMinutes(rule.endTime);
     for (let t = toMinutes(rule.startTime); t + rule.slotMinutes <= end; t += rule.slotMinutes) {
-      prices.set(fromMinutes(t), rule.price);
+      prices.set(fromMinutes(t), { price: rule.price, end: fromMinutes(t + rule.slotMinutes) });
     }
   }
   return prices;
 }
 
-/** Lịch trống = slot từ pricingRules trừ đi slotLocks của ngày đó. */
+/** Slot đã bắt đầu (theo giờ VN) thì không đặt được nữa. */
+function isPast(date: string, slot: string, now = vnNow()) {
+  return date < now.date || (date === now.date && toMinutes(slot) <= now.minutes);
+}
+
+/** Lịch trống = slot từ pricingRules trừ đi slotLocks và các slot đã qua giờ. */
 export async function getAvailability(courtId: string, date: string): Promise<AvailabilitySlot[]> {
+  const court = await CourtModel.findById(courtId, { status: 1 }).lean();
+  if (!court || court.status !== "active") return [];
   const [prices, locks] = await Promise.all([
     slotPrices(courtId, date),
     SlotLockModel.find({ courtId, date }, { slot: 1 }).lean(),
   ]);
   const taken = new Set(locks.map((l) => l.slot));
+  const now = vnNow();
   return [...prices.entries()]
     .sort(([a], [b]) => toMinutes(a) - toMinutes(b))
-    .map(([slot, price]) => ({ slot, price, available: !taken.has(slot) }));
+    .map(([slot, { price, end }]) => ({
+      slot,
+      end,
+      price,
+      available: !taken.has(slot) && !isPast(date, slot, now),
+    }));
 }
 
 function generateCode() {
@@ -56,9 +71,11 @@ export async function createBooking(userId: string, input: CreateBookingInput) {
   const prices = await slotPrices(input.courtId, input.date);
   const missing = slots.filter((s) => !prices.has(s));
   if (missing.length) throw new HttpError(400, `Khung giờ không mở: ${missing.join(", ")}`);
-  // TODO: chặn đặt slot đã qua giờ; áp dụng promotionCode.
+  const past = slots.filter((s) => isPast(input.date, s));
+  if (past.length) throw new HttpError(400, `Khung giờ đã qua: ${past.join(", ")}`);
+  // TODO: áp dụng promotionCode.
 
-  const totalPrice = slots.reduce((sum, s) => sum + prices.get(s)!, 0);
+  const totalPrice = slots.reduce((sum, s) => sum + prices.get(s)!.price, 0);
   const expiresAt = addMinutes(new Date(), env.BOOKING_HOLD_MINUTES);
 
   const session = await mongoose.startSession();

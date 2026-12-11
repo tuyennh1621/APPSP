@@ -24,7 +24,10 @@ export const CreateBookingSchema = z.object({
 export type CreateBookingInput = z.infer<typeof CreateBookingSchema>;
 
 export interface AvailabilitySlot {
+  /** Giờ bắt đầu HH:mm */
   slot: string;
+  /** Giờ kết thúc HH:mm */
+  end: string;
   price: number;
   available: boolean;
 }

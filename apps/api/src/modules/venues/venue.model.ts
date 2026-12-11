@@ -5,6 +5,8 @@ const venueSchema = new Schema(
     ownerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     name: { type: String, required: true, trim: true },
     address: { type: String, required: true },
+    description: String,
+    phone: String,
     location: {
       type: { type: String, enum: ["Point"], default: "Point" },
       coordinates: { type: [Number], required: true }, // [lng, lat]
@@ -15,7 +17,7 @@ const venueSchema = new Schema(
     closeTime: { type: String, default: "23:00" },
     ratingAvg: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
-    status: { type: String, enum: ["pending", "active", "hidden"], default: "pending" },
+    status: { type: String, enum: ["pending", "active", "hidden"], default: "pending", index: true },
   },
   { timestamps: true }
 );

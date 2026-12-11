@@ -4,9 +4,11 @@ import { connectDb } from "./config/db";
 import { env } from "./config/env";
 import { expirePendingBookings } from "./modules/bookings/booking.service";
 import { initSocket } from "./realtime/socket";
+import { seedDemo } from "./seed/demo";
 
 async function main() {
   await connectDb();
+  if (env.SEED_DEMO) await seedDemo();
   const server = http.createServer(createApp());
   initSocket(server);
 

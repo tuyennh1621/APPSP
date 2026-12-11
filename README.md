@@ -84,8 +84,10 @@ Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
 - [ ] UI/UX trên Figma
 - [ ] Backend API
   - [x] Authentication + Users
+  - [x] Sân, sân con, bảng giá, lịch trống
 - [ ] Mobile app
   - [x] Đăng nhập / đăng ký (chạy được trên web và Android)
+  - [x] Danh sách sân, chi tiết sân, lịch trống theo ngày
 - [ ] Admin + Owner portal
 - [ ] Bản đồ, thông báo, thanh toán
 - [ ] Kiểm thử + phát hành Google Play
