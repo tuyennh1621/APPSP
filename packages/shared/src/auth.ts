@@ -11,21 +11,21 @@ export const VnPhone = z
 export const Password = z
   .string()
   .min(8, "Mật khẩu tối thiểu 8 ký tự")
-  .max(72)
+  .max(72, "Mật khẩu tối đa 72 ký tự")
   .regex(/[A-Za-z]/, "Mật khẩu phải có chữ")
   .regex(/\d/, "Mật khẩu phải có số");
 
 export const RegisterSchema = z.object({
-  name: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(2, "Họ tên tối thiểu 2 ký tự").max(80, "Họ tên quá dài"),
   phone: VnPhone,
-  email: z.string().trim().toLowerCase().email().optional(),
+  email: z.string().trim().toLowerCase().email("Email không hợp lệ").optional(),
   password: Password,
 });
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 
 export const LoginSchema = z.object({
   phone: VnPhone,
-  password: z.string().min(1),
+  password: z.string().min(1, "Vui lòng nhập mật khẩu"),
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 

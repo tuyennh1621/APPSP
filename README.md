@@ -6,7 +6,7 @@
 
 | Phần | Công nghệ |
 |---|---|
-| Mobile | React Native + Expo + TypeScript, Expo Router, TanStack Query, Zustand, NativeWind, Axios |
+| Mobile | React Native + Expo + TypeScript, Expo Router, TanStack Query, Zustand, Axios, StyleSheet + theme (NativeWind thêm sau) |
 | Admin / Owner portal | ReactJS + TypeScript |
 | Backend | Node.js + Express + TypeScript, REST, JWT, Zod, Socket.IO |
 | Database | MongoDB Atlas + Mongoose |
@@ -65,14 +65,14 @@ Tạo admin đầu tiên: `npm run create-admin -w apps/api -- <phone> <password
 
 Danh sách endpoint: [docs/api.md](docs/api.md).
 
-## Khởi tạo mobile app
+## Chạy app mobile
 
 ```bash
-cd apps
-npx create-expo-app@latest mobile --template default
+npm run dev:web      # chạy trên trình duyệt
+npm run dev:mobile   # Expo dev server, bấm "a" để mở máy ảo Android
 ```
 
-Sau đó thêm `"name": "mobile"` trong `apps/mobile/package.json` để dùng `npm run dev:mobile`.
+Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
 
 ## Lộ trình
 
@@ -81,6 +81,7 @@ Sau đó thêm `"name": "mobile"` trong `apps/mobile/package.json` để dùng `
 - [ ] Backend API
   - [x] Authentication + Users
 - [ ] Mobile app
+  - [x] Đăng nhập / đăng ký (chạy được trên web và Android)
 - [ ] Admin + Owner portal
 - [ ] Bản đồ, thông báo, thanh toán
 - [ ] Kiểm thử + phát hành Google Play
