@@ -12,15 +12,18 @@ npm run dev:web      # mở app trên trình duyệt (nhanh nhất để test)
 npm run dev:mobile   # mở Expo dev server, bấm "a" để chạy trên máy ảo Android
 ```
 
-## Trỏ app tới backend
+## Backend
 
-Tạo file `apps/mobile/.env`:
+Mặc định app gọi server trên Render: `https://sportbook-api-opcw.onrender.com` (gói Free: lần gọi đầu sau 15 phút không dùng sẽ chậm khoảng 30–60 giây vì server đang khởi động lại).
+
+Muốn dùng backend chạy trên máy tính, tạo `apps/mobile/.env`:
 
 ```
-EXPO_PUBLIC_API_URL=https://<tên-service>.onrender.com
+EXPO_PUBLIC_API_URL=http://localhost:4000     # chạy trên web
+EXPO_PUBLIC_API_URL=http://10.0.2.2:4000      # chạy trên máy ảo Android
 ```
 
-Không có file này thì app gọi backend chạy trên máy tính: `http://localhost:4000` (web) hoặc `http://10.0.2.2:4000` (máy ảo Android). Đổi `.env` xong phải tắt và chạy lại `npm run dev:web`.
+Đổi `.env` xong phải tắt và chạy lại.
 
 ## Cấu trúc
 

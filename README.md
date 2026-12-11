@@ -65,6 +65,10 @@ Tạo admin đầu tiên: `npm run create-admin -w apps/api -- <phone> <password
 
 Danh sách endpoint: [docs/api.md](docs/api.md).
 
+## Server đang chạy
+
+API (nhánh `develop`, tự deploy khi push): https://sportbook-api-opcw.onrender.com — kiểm tra: `/health`.
+
 ## Chạy app mobile
 
 ```bash
