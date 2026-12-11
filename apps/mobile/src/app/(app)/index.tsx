@@ -1,60 +1,104 @@
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { Screen } from '@/components/screen';
+import { StateView } from '@/components/state-view';
 import { ThemedText } from '@/components/themed-text';
+import { VenueCard } from '@/components/venue-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { API_URL } from '@/lib/config';
+import { useSports, useVenues } from '@/hooks/use-venues';
 import { useAuth } from '@/stores/auth-store';
 
-const ROLE_LABEL = { customer: 'Khách hàng', owner: 'Chủ sân', admin: 'Quản trị viên' } as const;
-
-/** Trang chủ tạm: xác nhận đăng nhập thành công. Danh sách sân sẽ làm ở module Venues. */
-export default function HomeScreen() {
+export default function VenueListScreen() {
   const theme = useTheme();
   const user = useAuth((s) => s.user);
-  const logout = useAuth((s) => s.logout);
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const [sportId, setSportId] = useState<string>();
+
+  // Chờ người dùng ngừng gõ 400ms rồi mới tìm
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search.trim()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const sports = useSports();
+  const venues = useVenues({ q, sportId });
+  const items = venues.data?.items ?? [];
 
   return (
     <Screen>
-      <ThemedText type="subtitle">Xin chào, {user?.name}</ThemedText>
-
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <Row label="Số điện thoại" value={user?.phone} />
-        {user?.email ? <Row label="Email" value={user.email} /> : null}
-        <Row label="Vai trò" value={user ? ROLE_LABEL[user.role] : ''} />
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Xin chào, {user?.name}
+          </ThemedText>
+          <ThemedText type="subtitle" style={styles.title}>
+            Tìm sân
+          </ThemedText>
+        </View>
+          <Pressable
+            accessibilityLabel="Tài khoản"
+            onPress={() => router.push('/profile')}
+            style={[styles.avatar, { backgroundColor: theme.primary }]}>
+            <ThemedText style={{ color: theme.primaryText, fontWeight: 700 }}>
+              {user?.name?.trim()[0]?.toUpperCase() ?? '?'}
+            </ThemedText>
+          </Pressable>
       </View>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="smallBold">Sắp có</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Tìm sân gần bạn, xem lịch trống và đặt sân sẽ có ở bản tiếp theo.
-        </ThemedText>
-      </View>
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Tên sân hoặc địa chỉ…"
+        placeholderTextColor={theme.textSecondary}
+        returnKeyType="search"
+        style={[
+          styles.search,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
+        ]}
+      />
 
-      <Button title="Đăng xuất" variant="outline" onPress={() => void logout()} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <Chip label="Tất cả" selected={!sportId} onPress={() => setSportId(undefined)} />
+        {sports.data?.map((s) => (
+          <Chip
+            key={s.id}
+            label={s.name}
+            selected={sportId === s.id}
+            onPress={() => setSportId(sportId === s.id ? undefined : s.id)}
+          />
+        ))}
+      </ScrollView>
 
-      <ThemedText type="small" themeColor="textSecondary" style={styles.api}>
-        Máy chủ: {API_URL}
-      </ThemedText>
+      <StateView
+        loading={venues.isLoading}
+        error={venues.error}
+        onRetry={() => void venues.refetch()}
+        empty={!venues.isLoading && !venues.error && !items.length ? 'Chưa có sân phù hợp.' : undefined}
+      />
+
+      {items.map((v) => (
+        <VenueCard key={v.id} venue={v} />
+      ))}
     </Screen>
   );
 }
 
-function Row({ label, value }: { label: string; value?: string }) {
-  return (
-    <View style={styles.row}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText type="smallBold">{value}</ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: { borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
-  api: { textAlign: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  title: { lineHeight: 38 },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  search: {
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
+    minHeight: 46,
+    fontSize: 16,
+    outlineStyle: 'none',
+  } as object,
+  chips: { gap: Spacing.two },
 });

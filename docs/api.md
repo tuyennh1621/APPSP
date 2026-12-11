@@ -43,10 +43,34 @@ Tạo admin đầu tiên:
 npm run create-admin -w apps/api -- 0912345678 MatKhau123 "Quản trị viên"
 ```
 
+## Sân, sân con, bảng giá
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/sports` | – | Danh sách môn |
+| POST | `/sports` | admin | Thêm môn `{ name, icon? }` |
+| GET | `/venues` | – | Sân đang hoạt động. Lọc `q, sportId`; gửi `lat, lng, radiusKm` để tìm gần nhất (kèm `distanceM`). Có `page, limit` |
+| GET | `/venues/:id` | – | Chi tiết + danh sách sân con. Sân chưa duyệt chỉ chủ sân/admin xem được |
+| GET | `/owner/venues` | owner, admin | Sân của tôi (mọi trạng thái); admin thấy tất cả |
+| POST | `/venues` | owner, admin | Tạo sân `{ name, address, lat, lng, sportIds?, openTime?, closeTime?, images?, description?, phone? }`. Owner tạo → `pending`, admin tạo → `active` |
+| PATCH | `/venues/:id` | chủ sân, admin | Sửa thông tin (đổi vị trí phải gửi cả `lat` và `lng`) |
+| PATCH | `/venues/:id/status` | admin | Duyệt/ẩn: `{ status: pending\|active\|hidden }` |
+| POST | `/venues/:id/courts` | chủ sân, admin | Thêm sân con `{ name, sportId, status? }` |
+| PATCH | `/courts/:id` | chủ sân, admin | Sửa sân con; `status: maintenance` để tạm khóa |
+| GET | `/courts/:id/pricing-rules` | – | Bảng giá |
+| PUT | `/courts/:id/pricing-rules` | chủ sân, admin | Thay toàn bộ bảng giá `{ rules: [{ daysOfWeek, startTime, endTime, slotMinutes, price }] }` |
+
+Quy tắc bảng giá:
+- `daysOfWeek`: 0 = Chủ nhật … 6 = Thứ 7. `slotMinutes`: 30, 60, 90 hoặc 120.
+- Khung giờ phải chia hết cho độ dài slot, nằm trong giờ mở cửa của sân, và không chồng nhau trong cùng một ngày (17:00–22:00 nối tiếp 05:00–17:00 thì hợp lệ).
+- Giá tính theo mỗi slot (lượt), đơn vị VND.
+
+Dữ liệu mẫu: đặt `SEED_DEMO=true` thì khi khởi động server tạo 5 môn và 5 sân mẫu (tên bắt đầu bằng "Demo –"). Chạy lại không tạo trùng.
+
 ## Bookings
 
 | Method | Path | Auth | Mô tả |
 |---|---|---|---|
-| GET | `/courts/:courtId/availability?date=YYYY-MM-DD` | – | Lịch trống của sân |
+| GET | `/courts/:courtId/availability?date=YYYY-MM-DD` | – | Lịch trống `[{ slot, end, price, available }]`; slot đã qua giờ (giờ VN) và sân bảo trì coi như không trống |
 | POST | `/bookings` | ✓ | Đặt sân `{ courtId, date, slots[] }`, trùng slot trả 409 |
 | POST | `/bookings/:id/cancel` | ✓ | Hủy sân `{ reason? }` |

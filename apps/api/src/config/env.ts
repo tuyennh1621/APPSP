@@ -10,6 +10,8 @@ const EnvSchema = z.object({
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("30d"),
   BOOKING_HOLD_MINUTES: z.coerce.number().default(10),
+  /** "true": tạo dữ liệu mẫu (môn, sân, bảng giá) khi server khởi động */
+  SEED_DEMO: z.string().optional().transform((v) => v === "true"),
 });
 
 export const env = EnvSchema.parse(process.env);
