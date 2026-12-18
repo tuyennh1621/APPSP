@@ -51,8 +51,8 @@ npm run create-admin -w apps/api -- 0912345678 MatKhau123 "Quản trị viên"
 | POST | `/sports` | admin | Thêm môn `{ name, icon? }` |
 | GET | `/venues` | – | Sân đang hoạt động. Lọc `q, sportId`; gửi `lat, lng, radiusKm` để tìm gần nhất (kèm `distanceM`). Có `page, limit` |
 | GET | `/venues/:id` | – | Chi tiết + danh sách sân con. Sân chưa duyệt chỉ chủ sân/admin xem được |
-| GET | `/owner/venues` | owner, admin | Sân của tôi (mọi trạng thái); admin thấy tất cả |
-| POST | `/venues` | owner, admin | Tạo sân `{ name, address, lat, lng, sportIds?, openTime?, closeTime?, images?, description?, phone? }`. Owner tạo → `pending`, admin tạo → `active` |
+| GET | `/owner/venues?status=` | owner, admin | Sân của tôi (lọc `pending\|active\|hidden`); admin thấy tất cả |
+| POST | `/venues` | mọi user đã đăng nhập | Đăng ký sân `{ name, address, lat, lng, sportIds?, openTime?, closeTime?, images?, description?, phone? }`. Khách hàng đăng ký sân đầu tiên sẽ thành `owner` (app gọi `/auth/refresh` để nhận quyền mới). Owner tạo → `pending` (tối đa 3 sân chờ duyệt), admin tạo → `active` |
 | PATCH | `/venues/:id` | chủ sân, admin | Sửa thông tin (đổi vị trí phải gửi cả `lat` và `lng`) |
 | PATCH | `/venues/:id/status` | admin | Duyệt/ẩn: `{ status: pending\|active\|hidden }` |
 | POST | `/venues/:id/courts` | chủ sân, admin | Thêm sân con `{ name, sportId, status? }` |

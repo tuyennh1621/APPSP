@@ -9,6 +9,7 @@ import {
   UpdateCourtSchema,
   UpdateVenueSchema,
   VenueListQuery,
+  VenueStatus,
   VenueStatusSchema,
 } from "@booking-sport/shared";
 import { requireAuth, requireRole } from "../../middleware/auth";
@@ -73,15 +74,17 @@ venueRouter.get(
   requireRole("owner", "admin"),
   asyncHandler(async (req, res) => {
     const query = VenueListQuery.parse(req.query);
-    const filter = req.user!.role === "admin" ? {} : { ownerId: new Types.ObjectId(req.user!.id) };
+    const status = VenueStatus.optional().parse(req.query.status || undefined);
+    const filter: Record<string, unknown> = req.user!.role === "admin" ? {} : { ownerId: new Types.ObjectId(req.user!.id) };
+    if (status) filter.status = status;
     res.json(await venues.listVenues(query, filter));
   })
 );
 
+/** Ai đăng nhập cũng đăng ký sân được; khách hàng sẽ thành chủ sân, sân chờ admin duyệt. */
 venueRouter.post(
   "/venues",
   requireAuth,
-  requireRole("owner", "admin"),
   asyncHandler(async (req, res) => {
     res.status(201).json(await venues.createVenue(req.user!, CreateVenueSchema.parse(req.body)));
   })

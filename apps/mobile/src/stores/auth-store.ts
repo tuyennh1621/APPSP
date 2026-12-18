@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AuthResponse, LoginInput, PublicUser, RegisterInput } from '@booking-sport/shared';
 
-import { api, setOnSessionExpired, setTokens } from '@/lib/api';
+import { api, forceRefresh, setOnSessionExpired, setTokens } from '@/lib/api';
 import { clearTokens, loadTokens, saveTokens } from '@/lib/token-storage';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
@@ -14,6 +14,8 @@ interface AuthState {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Làm mới token + thông tin user (dùng khi quyền thay đổi, vd. vừa thành chủ sân). */
+  reloadUser: () => Promise<void>;
 }
 
 async function applySession(data: AuthResponse) {
@@ -51,6 +53,12 @@ export const useAuth = create<AuthState>((set) => ({
     const { data } = await api.post<AuthResponse>('/auth/register', input);
     await applySession(data);
     set({ status: 'signedIn', user: data.user });
+  },
+
+  reloadUser: async () => {
+    await forceRefresh();
+    const { data } = await api.get<PublicUser>('/users/me');
+    set({ user: data });
   },
 
   logout: async () => {
