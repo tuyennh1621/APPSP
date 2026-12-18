@@ -1,7 +1,7 @@
 import { CreateVenueSchema } from '@booking-sport/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -16,6 +16,7 @@ import { useSports, useVenue } from '@/hooks/use-venues';
 import { getErrorMessage } from '@/lib/api';
 import { validate } from '@/lib/form';
 import { getCurrentCoords } from '@/lib/location';
+import { pickImage, thumb, uploadImage } from '@/lib/upload';
 import { useAuth } from '@/stores/auth-store';
 
 type Form = {
@@ -28,6 +29,7 @@ type Form = {
   lat: string;
   lng: string;
   sportIds: string[];
+  images: string[];
 };
 
 const EMPTY: Form = {
@@ -40,6 +42,7 @@ const EMPTY: Form = {
   lat: '',
   lng: '',
   sportIds: [],
+  images: [],
 };
 
 /** Đăng ký sân mới hoặc sửa sân (khi có ?id=). */
@@ -57,6 +60,8 @@ export default function VenueFormScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
     const v = existing.data;
@@ -71,6 +76,7 @@ export default function VenueFormScreen() {
       lat: String(v.lat),
       lng: String(v.lng),
       sportIds: v.sports.map((s) => s.id),
+      images: v.images,
     });
   }, [existing.data]);
 
@@ -91,6 +97,21 @@ export default function VenueFormScreen() {
     }
   }
 
+  async function addPhoto() {
+    setUploadError('');
+    try {
+      const asset = await pickImage();
+      if (!asset) return;
+      setUploading(true);
+      const url = await uploadImage(asset);
+      setForm((f) => ({ ...f, images: [...f.images, url] }));
+    } catch (err) {
+      setUploadError(getErrorMessage(err));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function onSubmit() {
     const { data, errors } = validate(CreateVenueSchema, {
       name: form.name,
@@ -102,6 +123,7 @@ export default function VenueFormScreen() {
       lat: form.lat.trim() === '' ? undefined : Number(form.lat.replace(',', '.')),
       lng: form.lng.trim() === '' ? undefined : Number(form.lng.replace(',', '.')),
       sportIds: form.sportIds,
+      images: form.images,
     });
     if (errors.lat || errors.lng) errors.lat = 'Cần vị trí sân: bấm "Lấy vị trí hiện tại" hoặc nhập tọa độ';
     setErrors(errors);
@@ -177,6 +199,38 @@ export default function VenueFormScreen() {
       </View>
       {locError ? <Text style={{ color: theme.danger }}>{locError}</Text> : null}
 
+      <ThemedText type="smallBold">Ảnh sân ({form.images.length}/10)</ThemedText>
+      {id ? (
+        <>
+          <View style={styles.wrap}>
+            {form.images.map((url, i) => (
+              <View key={url} style={styles.photoBox}>
+                <Image source={{ uri: thumb(url, 300) }} style={styles.photo} accessibilityLabel={`Ảnh ${i + 1}`} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Xóa ảnh ${i + 1}`}
+                  onPress={() => setForm((f) => ({ ...f, images: f.images.filter((x) => x !== url) }))}
+                  style={styles.photoRemove}>
+                  <Text style={styles.photoRemoveText}>✕</Text>
+                </Pressable>
+                {i === 0 ? <Text style={styles.cover}>Ảnh bìa</Text> : null}
+              </View>
+            ))}
+          </View>
+          {form.images.length < 10 ? (
+            <Button title={uploading ? 'Đang tải ảnh…' : '+ Thêm ảnh'} variant="outline" loading={uploading} onPress={() => void addPhoto()} />
+          ) : null}
+          {uploadError ? <Text style={{ color: theme.danger }}>{uploadError}</Text> : null}
+          <ThemedText type="small" themeColor="textSecondary">
+            Nhớ bấm "Lưu thay đổi" sau khi thêm hoặc xóa ảnh.
+          </ThemedText>
+        </>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          Bạn thêm ảnh sân sau khi đăng ký xong (trong mục Sửa thông tin).
+        </ThemedText>
+      )}
+
       <TextField
         label="Giới thiệu (không bắt buộc)"
         placeholder="Mặt sân, tiện ích, chỗ gửi xe…"
@@ -198,4 +252,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   error: { fontSize: 14, textAlign: 'center' },
+  photoBox: { width: 104, height: 72, borderRadius: 8, overflow: 'hidden' },
+  photo: { width: '100%', height: '100%' },
+  photoRemove: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,.6)', alignItems: 'center', justifyContent: 'center' },
+  photoRemoveText: { color: '#fff', fontSize: 12, fontWeight: 700 },
+  cover: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 11, textAlign: 'center', paddingVertical: 2 },
 });

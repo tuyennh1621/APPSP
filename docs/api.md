@@ -86,3 +86,38 @@ Quy tắc:
 - Thanh toán online chưa mở (trả 400).
 - Booking đã xác nhận mà hết giờ chơi hiển thị là "Đã chơi" (`completed`).
 - `ADMIN_PHONES=0912...,0987...`: khi server khởi động, nâng các SĐT đã đăng ký lên admin.
+
+## Đánh giá
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/venues/:id/reviews?page&limit` | – | `{ summary: { ratingAvg, ratingCount, distribution[1..5 sao] }, items }`. Tên người đánh giá rút gọn (vd. "Tuyến N.") |
+| POST | `/bookings/:id/review` | người đặt | `{ rating: 1–5, comment? }`. Chỉ khi lượt đặt đã xác nhận và đã hết giờ chơi; mỗi lượt đặt một đánh giá |
+| POST | `/reviews/:id/reply` | chủ sân, admin | `{ text }`, phản hồi một lần |
+
+`BookingDto` có thêm `canReview` và `reviewRating`. Điểm trung bình của sân (`ratingAvg`, `ratingCount`) tự cập nhật.
+
+## Thông báo
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/notifications?page&limit` | Danh sách + số chưa đọc |
+| GET | `/notifications/unread-count` | `{ unread }` (app hỏi mỗi 30 giây) |
+| POST | `/notifications/read` | `{ ids? }`; bỏ trống = đọc tất cả |
+| POST / DELETE | `/users/me/push-tokens` | `{ token: "ExponentPushToken[...]" }` đăng ký / gỡ push |
+
+Sự kiện tạo thông báo: có lượt đặt mới (→ chủ sân), xác nhận (→ khách), hủy (→ bên còn lại), sân được duyệt (→ chủ sân), đánh giá mới (→ chủ sân). Thông báo luôn lưu trong app (xem được cả trên web) và đẩy push qua Expo tới điện thoại đã đăng ký. Tự xóa sau 90 ngày.
+
+Push chỉ hoạt động trên bản build có EAS projectId (`eas build`); Expo Go trên Android và bản web không nhận push nhưng vẫn thấy thông báo trong app.
+
+## Upload ảnh
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/uploads/signature` | owner, admin | Chữ ký để app upload thẳng lên Cloudinary (thư mục `booking-sport/venues`). Trả 503 nếu chưa cấu hình `CLOUDINARY_*` |
+
+App upload ảnh lên `https://api.cloudinary.com/v1_1/<cloud>/image/upload`, rồi lưu link vào `images` của sân (PATCH `/venues/:id`). Ảnh đầu tiên là ảnh bìa.
+
+## Bản đồ
+
+App dùng bản đồ OpenStreetMap (Leaflet + tile CARTO Voyager), không cần API key. "Gần tôi" gọi `/venues?lat&lng&radiusKm=50`, kết quả có `distanceM`. Nút "Chỉ đường" mở Google Maps.

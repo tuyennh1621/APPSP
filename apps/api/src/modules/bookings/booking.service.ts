@@ -12,6 +12,8 @@ import type { AuthUser } from "../../middleware/auth";
 import { emitCourtUpdated } from "../../realtime/socket";
 import { ConflictError, HttpError, NotFoundError } from "../../utils/errors";
 import { dayOfWeek, fromMinutes, toMinutes, vnNow } from "../../utils/time";
+import { notify } from "../notifications/notification.service";
+import { ratingsByBooking } from "../reviews/review.service";
 import { UserModel } from "../users/user.model";
 import { CourtModel } from "../venues/court.model";
 import { PricingRuleModel } from "../venues/pricingRule.model";
@@ -130,6 +132,7 @@ async function toDtos(bookings: BookingDoc[], viewer: AuthUser): Promise<Booking
     ? await UserModel.find({ _id: { $in: bookings.map((b) => b.userId) } }, { name: 1, phone: 1 }).lean()
     : [];
   const customerMap = new Map(customers.map((u) => [String(u._id), u]));
+  const ratings = await ratingsByBooking(bookings.map((b) => b._id));
 
   return bookings.map((b) => {
     const venue = venueMap.get(String(b.venueId));
@@ -171,6 +174,8 @@ async function toDtos(bookings: BookingDoc[], viewer: AuthUser): Promise<Booking
       started,
       canCancel: (manages && managerCanCancel(b)) || (isOwnBooking && customerCanCancel(b)),
       canConfirm: manages && b.status === "pending" && b.paymentMethod === "pay_at_venue" && !isPast(b.date, b.endTime),
+      canReview: isOwnBooking && b.status === "confirmed" && isPast(b.date, b.endTime) && !ratings.has(String(b._id)),
+      reviewRating: ratings.get(String(b._id)),
     };
   });
 }
@@ -258,7 +263,17 @@ export async function createBooking(user: AuthUser, input: CreateBookingInput) {
       );
     });
     emitCourtUpdated(input.courtId, input.date);
-    return getBooking(String(bookingId), user);
+    const dto = await getBooking(String(bookingId), user);
+    const owner = await VenueModel.findById(court.venueId, { ownerId: 1 }).lean();
+    if (owner && String(owner.ownerId) !== user.id) {
+      void notify([owner.ownerId], {
+        type: "booking_created",
+        title: "Có lượt đặt sân mới",
+        body: `${dto.court.name} · ${dto.startTime}–${dto.endTime} ngày ${dto.date.split("-").reverse().join("/")} · chờ bạn xác nhận`,
+        data: { bookingId: dto.id, venueId: dto.venue.id },
+      });
+    }
+    return dto;
   } catch (err) {
     if (isDuplicateKey(err)) throw new ConflictError("Khung giờ vừa có người đặt, vui lòng chọn giờ khác");
     throw err;
@@ -341,7 +356,14 @@ export async function confirmBooking(id: string, viewer: AuthUser) {
     { $set: { status: "confirmed", confirmedAt: new Date() } }
   );
   if (!res.modifiedCount) throw new ConflictError("Lượt đặt không còn ở trạng thái chờ xác nhận");
-  return getBooking(id, viewer);
+  const dto = await getBooking(id, viewer);
+  void notify([booking.userId], {
+    type: "booking_confirmed",
+    title: "Lượt đặt đã được xác nhận",
+    body: `${dto.venue.name} · ${dto.court.name} · ${dto.startTime}–${dto.endTime} ngày ${dto.date.split("-").reverse().join("/")}`,
+    data: { bookingId: dto.id, venueId: dto.venue.id },
+  });
+  return dto;
 }
 
 /** Khách hủy, hoặc chủ sân/admin hủy (từ chối). Nhả slot ngay để người khác đặt. */
@@ -383,7 +405,27 @@ export async function cancelBooking(id: string, viewer: AuthUser, reason?: strin
     await session.endSession();
   }
   emitCourtUpdated(String(booking.courtId), booking.date);
-  return getBooking(id, viewer);
+  const dto = await getBooking(id, viewer);
+  const when = `${dto.startTime}–${dto.endTime} ngày ${dto.date.split("-").reverse().join("/")}`;
+  if (byManager && !isOwn) {
+    void notify([booking.userId], {
+      type: "booking_cancelled",
+      title: "Chủ sân đã hủy lượt đặt",
+      body: `${dto.venue.name} · ${when}${reason ? ` · Lý do: ${reason}` : ""}`,
+      data: { bookingId: dto.id, venueId: dto.venue.id },
+    });
+  } else {
+    const venue = await VenueModel.findById(booking.venueId, { ownerId: 1 }).lean();
+    if (venue && String(venue.ownerId) !== viewer.id) {
+      void notify([venue.ownerId], {
+        type: "booking_cancelled",
+        title: "Khách đã hủy lượt đặt",
+        body: `${dto.court.name} · ${when}${reason ? ` · Lý do: ${reason}` : ""}`,
+        data: { bookingId: dto.id, venueId: dto.venue.id },
+      });
+    }
+  }
+  return dto;
 }
 
 /** Gọi từ webhook thanh toán online thành công: chốt booking và giữ lock vĩnh viễn. */
