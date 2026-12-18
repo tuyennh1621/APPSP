@@ -40,6 +40,19 @@
         {
           "locationWhenInUsePermission": "Booking Sport dùng vị trí để định vị sân của bạn và tìm sân gần bạn."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#16A34A"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Booking Sport cần truy cập ảnh để bạn tải ảnh sân lên.",
+          "cameraPermission": false
+        }
       ]
     ],
     "experiments": {

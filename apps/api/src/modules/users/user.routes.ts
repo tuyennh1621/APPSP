@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AdminUpdateUserSchema, FcmTokenSchema, UpdateProfileSchema, UserRole, UserStatus } from "@booking-sport/shared";
+import { AdminUpdateUserSchema, UpdateProfileSchema, UserRole, UserStatus } from "@booking-sport/shared";
 import { requireAuth, requireRole } from "../../middleware/auth";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { HttpError, NotFoundError } from "../../utils/errors";
@@ -32,25 +32,6 @@ userRouter.patch(
       if ((err as { code?: number }).code === 11000) throw new HttpError(409, "Email đã được sử dụng");
       throw err;
     }
-  })
-);
-
-/** App gọi sau khi lấy được FCM token để nhận push notification. */
-userRouter.post(
-  "/me/fcm-tokens",
-  asyncHandler(async (req, res) => {
-    const { token } = FcmTokenSchema.parse(req.body);
-    await UserModel.updateOne({ _id: req.user!.id }, { $addToSet: { fcmTokens: token } });
-    res.status(204).end();
-  })
-);
-
-userRouter.delete(
-  "/me/fcm-tokens",
-  asyncHandler(async (req, res) => {
-    const { token } = FcmTokenSchema.parse(req.body);
-    await UserModel.updateOne({ _id: req.user!.id }, { $pull: { fcmTokens: token } });
-    res.status(204).end();
   })
 );
 

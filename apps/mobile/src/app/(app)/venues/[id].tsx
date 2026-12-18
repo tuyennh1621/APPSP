@@ -1,17 +1,21 @@
 import type { AvailabilitySlot, CourtDto } from '@booking-sport/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { OsmMap } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { StateView } from '@/components/state-view';
+import { Stars } from '@/components/stars';
 import { ThemedText } from '@/components/themed-text';
+import { VenueReviews } from '@/components/venue-reviews';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAvailability, useVenue } from '@/hooks/use-venues';
 import { formatVND, nextDays } from '@/lib/format';
+import { thumb } from '@/lib/upload';
 
 const DAYS = nextDays(7);
 
@@ -64,10 +68,26 @@ export default function VenueDetailScreen() {
     <Screen>
       <Button title="‹ Danh sách sân" variant="outline" onPress={back} />
 
+      {v.images.length ? (
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+          {v.images.map((url, i) => (
+            <Image key={url} source={{ uri: thumb(url, 900) }} style={styles.photo} accessibilityLabel={`Ảnh ${i + 1} của ${v.name}`} />
+          ))}
+        </ScrollView>
+      ) : null}
+
       <View style={styles.block}>
         <ThemedText type="subtitle" style={styles.title}>
           {v.name}
         </ThemedText>
+        {v.ratingCount ? (
+          <View style={styles.ratingRow}>
+            <Stars value={v.ratingAvg} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {v.ratingAvg.toFixed(1).replace('.', ',')} · {v.ratingCount} đánh giá
+            </ThemedText>
+          </View>
+        ) : null}
         <ThemedText themeColor="textSecondary">{v.address}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Mở cửa {v.openTime}–{v.closeTime}
@@ -75,6 +95,13 @@ export default function VenueDetailScreen() {
         </ThemedText>
         {v.description ? <ThemedText type="small">{v.description}</ThemedText> : null}
       </View>
+
+      <OsmMap height={180} zoom={16} markers={[{ id: v.id, lat: v.lat, lng: v.lng, title: v.name, subtitle: v.address }]} />
+      <Button
+        title="Chỉ đường (Google Maps)"
+        variant="outline"
+        onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`)}
+      />
 
       <ThemedText type="smallBold">Chọn ngày</ThemedText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
@@ -130,6 +157,8 @@ export default function VenueDetailScreen() {
           />
         </View>
       ) : null}
+
+      <VenueReviews venueId={v.id} />
     </Screen>
   );
 }
@@ -213,6 +242,9 @@ function CourtSlots({
 
 const styles = StyleSheet.create({
   block: { gap: Spacing.one },
+  gallery: { gap: Spacing.two },
+  photo: { width: 320, aspectRatio: 16 / 9, borderRadius: Radius.lg },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   title: { lineHeight: 38 },
   days: { gap: Spacing.two },
   court: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.three },

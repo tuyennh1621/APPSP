@@ -6,11 +6,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { StatusBadge } from '@/components/booking-card';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
+import { StarPicker, Stars } from '@/components/stars';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBooking, useCancelBooking, useConfirmBooking } from '@/hooks/use-bookings';
+import { useCreateReview } from '@/hooks/use-reviews';
 import { useTheme } from '@/hooks/use-theme';
 import { getErrorMessage } from '@/lib/api';
 import { formatDateVN, formatVND } from '@/lib/format';
@@ -89,6 +91,16 @@ export default function BookingDetailScreen() {
         </ThemedText>
       ) : null}
 
+      {b.canReview ? <ReviewForm bookingId={b.id} /> : null}
+      {b.reviewRating ? (
+        <View style={styles.reviewed}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Bạn đã đánh giá
+          </ThemedText>
+          <Stars value={b.reviewRating} />
+        </View>
+      ) : null}
+
       {actionError ? <Text style={[styles.error, { color: theme.danger }]}>{getErrorMessage(actionError)}</Text> : null}
 
       {b.canConfirm ? (
@@ -127,6 +139,36 @@ export default function BookingDetailScreen() {
   );
 }
 
+function ReviewForm({ bookingId }: { bookingId: string }) {
+  const theme = useTheme();
+  const booking = useBooking(bookingId);
+  const create = useCreateReview(booking.data!);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+
+  return (
+    <View style={[styles.card, { borderColor: theme.primary, borderWidth: 1.5 }]}>
+      <ThemedText type="smallBold">Bạn thấy sân thế nào?</ThemedText>
+      <StarPicker value={rating} onChange={setRating} />
+      <TextField
+        label="Nhận xét (không bắt buộc)"
+        placeholder="Mặt sân, ánh sáng, thái độ phục vụ…"
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        maxLength={1000}
+      />
+      {create.error ? <Text style={[styles.error, { color: theme.danger }]}>{getErrorMessage(create.error)}</Text> : null}
+      <Button
+        title="Gửi đánh giá"
+        disabled={!rating}
+        loading={create.isPending}
+        onPress={() => create.mutate({ rating, comment: comment.trim() || undefined })}
+      />
+    </View>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -149,4 +191,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   value: { flexShrink: 1, textAlign: 'right' },
   error: { fontSize: 14, textAlign: 'center' },
+  reviewed: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

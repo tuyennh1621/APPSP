@@ -86,11 +86,13 @@ Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
   - [x] Authentication + Users
   - [x] Sân, sân con, bảng giá, lịch trống
   - [x] Đặt sân (trả tại sân), hủy, chủ sân xác nhận
+  - [x] Đánh giá sân, thông báo (trong app + Expo push), chữ ký upload Cloudinary
 - [ ] Mobile app
   - [x] Đăng nhập / đăng ký (chạy được trên web và Android)
   - [x] Danh sách sân, chi tiết sân, lịch trống theo ngày
   - [x] Chọn giờ và đặt sân, lịch đặt của tôi, màn hình chủ sân xác nhận
   - [x] Chủ sân: đăng ký sân (lấy vị trí GPS), sân con, bảng giá; admin duyệt sân
+  - [x] Bản đồ + tìm sân gần tôi, chỉ đường, ảnh sân, đánh giá, thông báo
 - [ ] Admin + Owner portal
 - [ ] Bản đồ, thông báo, thanh toán
 - [ ] Kiểm thử + phát hành Google Play

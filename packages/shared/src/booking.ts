@@ -71,6 +71,10 @@ export interface BookingDto {
   canCancel: boolean;
   /** Người đang xem có được xác nhận không (chủ sân/admin, booking đang chờ) */
   canConfirm: boolean;
+  /** Người đặt có thể đánh giá (đã chơi xong, chưa đánh giá) */
+  canReview: boolean;
+  /** Số sao đã đánh giá, nếu có */
+  reviewRating?: number;
 }
 
 /** Các slot phải liền nhau: giờ kết thúc slot trước = giờ bắt đầu slot sau. */

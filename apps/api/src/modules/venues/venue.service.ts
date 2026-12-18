@@ -13,6 +13,7 @@ import type {
 } from "@booking-sport/shared";
 import type { AuthUser } from "../../middleware/auth";
 import { HttpError, NotFoundError } from "../../utils/errors";
+import { notify } from "../notifications/notification.service";
 import { UserModel } from "../users/user.model";
 import { CourtModel } from "./court.model";
 import { PricingRuleModel } from "./pricingRule.model";
@@ -251,8 +252,16 @@ export async function updateVenue(user: AuthUser, id: string, input: UpdateVenue
 }
 
 export async function setVenueStatus(id: string, status: VenueStatus) {
-  const venue = await VenueModel.findByIdAndUpdate(id, { status }, { new: true });
-  if (!venue) throw new NotFoundError("Không tìm thấy sân");
+  const before = await VenueModel.findByIdAndUpdate(id, { status });
+  if (!before) throw new NotFoundError("Không tìm thấy sân");
+  if (status === "active" && before.status !== "active") {
+    void notify([before.ownerId], {
+      type: "venue_approved",
+      title: "Sân của bạn đã được duyệt",
+      body: `${before.name} đã hiện cho khách đặt. Nhớ cài bảng giá cho từng sân con.`,
+      data: { venueId: String(before._id) },
+    });
+  }
 }
 
 // ---------- Courts ----------

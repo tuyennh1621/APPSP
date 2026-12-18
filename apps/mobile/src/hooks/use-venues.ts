@@ -11,12 +11,19 @@ export function useSports() {
   });
 }
 
-export function useVenues(params: { q?: string; sportId?: string }) {
+export function useVenues(params: { q?: string; sportId?: string; lat?: number; lng?: number }) {
   return useQuery({
     queryKey: ['venues', params],
     queryFn: async () => {
       const { data } = await api.get<{ items: VenueSummary[]; total: number }>('/venues', {
-        params: { q: params.q || undefined, sportId: params.sportId || undefined, limit: 50 },
+        params: {
+          q: params.q || undefined,
+          sportId: params.sportId || undefined,
+          lat: params.lat,
+          lng: params.lng,
+          radiusKm: params.lat !== undefined ? 50 : undefined,
+          limit: 50,
+        },
       });
       return data;
     },

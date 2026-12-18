@@ -13,6 +13,8 @@ const userSchema = new Schema(
     // Tăng lên khi đăng xuất tất cả / đổi mật khẩu / bị khóa -> mọi refresh token cũ mất hiệu lực
     tokenVersion: { type: Number, default: 0, select: false },
     fcmTokens: { type: [String], default: [], select: false },
+    /** Expo push token của các điện thoại đã đăng nhập */
+    pushTokens: { type: [String], default: [], select: false, index: true },
     lastLoginAt: Date,
   },
   { timestamps: true }

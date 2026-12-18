@@ -20,6 +20,9 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v.split(",").map((p) => p.trim()).filter(Boolean) : [])),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
   /** "true": tạo dữ liệu mẫu (môn, sân, bảng giá) khi server khởi động */
   SEED_DEMO: z.string().optional().transform((v) => v === "true"),
 });
