@@ -42,7 +42,7 @@ export default function LoginScreen() {
   return (
     <Screen center>
       <View style={styles.header}>
-        <ThemedText type="subtitle">SportBook</ThemedText>
+        <ThemedText type="subtitle">Booking Sport</ThemedText>
         <ThemedText themeColor="textSecondary">Đặt sân thể thao nhanh, không lo trùng giờ</ThemedText>
       </View>
 

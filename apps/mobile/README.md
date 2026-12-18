@@ -1,4 +1,4 @@
-# SportBook Mobile (Expo SDK 58)
+# Booking Sport Mobile (Expo SDK 58)
 
 App Android (chạy được cả trên trình duyệt) viết bằng React Native + Expo Router.
 

@@ -1,4 +1,4 @@
-# Booking Sport (SportBook)
+# Booking Sport
 
 Ứng dụng đặt sân thể thao, triển khai trên Android.
 

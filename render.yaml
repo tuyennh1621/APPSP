@@ -1,4 +1,4 @@
-# Render Blueprint: backend SportBook API
+# Render Blueprint: backend Booking Sport API
 # Deploy: Render Dashboard -> New -> Blueprint -> chọn repo này.
 # MONGODB_URI phải tự điền (Atlas cần cho phép IP 0.0.0.0/0 vì Render free không có IP tĩnh).
 services:

@@ -1,4 +1,4 @@
-# SportBook API
+# Booking Sport API
 
 Base URL: `/api`. Dữ liệu JSON. Endpoint cần đăng nhập gửi header `Authorization: Bearer <accessToken>`.
 
