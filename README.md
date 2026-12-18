@@ -85,9 +85,11 @@ Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
 - [ ] Backend API
   - [x] Authentication + Users
   - [x] Sân, sân con, bảng giá, lịch trống
+  - [x] Đặt sân (trả tại sân), hủy, chủ sân xác nhận
 - [ ] Mobile app
   - [x] Đăng nhập / đăng ký (chạy được trên web và Android)
   - [x] Danh sách sân, chi tiết sân, lịch trống theo ngày
+  - [x] Chọn giờ và đặt sân, lịch đặt của tôi, màn hình chủ sân xác nhận
 - [ ] Admin + Owner portal
 - [ ] Bản đồ, thông báo, thanh toán
 - [ ] Kiểm thử + phát hành Google Play

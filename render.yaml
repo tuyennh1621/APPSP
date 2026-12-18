@@ -28,3 +28,22 @@ services:
         value: 30d
       - key: BOOKING_HOLD_MINUTES
         value: "10"
+
+  # Bản web của app mobile (Expo web), để xem thử trên trình duyệt
+  - type: web
+    name: sportbook-web
+    runtime: static
+    branch: develop
+    buildCommand: npm ci --include=dev && npm run build:shared && cd apps/mobile && npx expo export --platform web --output-dir dist
+    staticPublishPath: apps/mobile/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CI
+        value: "1"
+      - key: EXPO_PUBLIC_API_URL
+        value: https://sportbook-api-opcw.onrender.com

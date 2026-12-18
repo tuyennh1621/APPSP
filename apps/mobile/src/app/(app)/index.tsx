@@ -41,6 +41,12 @@ export default function VenueListScreen() {
           </ThemedText>
         </View>
           <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/bookings')}
+            style={[styles.pill, { borderColor: theme.border }]}>
+            <ThemedText type="smallBold">Lịch đặt</ThemedText>
+          </Pressable>
+          <Pressable
             accessibilityLabel="Tài khoản"
             onPress={() => router.push('/profile')}
             style={[styles.avatar, { backgroundColor: theme.primary }]}>
@@ -91,6 +97,7 @@ export default function VenueListScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   title: { lineHeight: 38 },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   search: {
     borderWidth: 1,
