@@ -1,35 +1,78 @@
 import { Router } from "express";
-import { z } from "zod";
-import { CreateBookingSchema, DateString } from "@booking-sport/shared";
-import { requireAuth } from "../../middleware/auth";
-import { cancelBooking, createBooking, getAvailability } from "./booking.service";
+import {
+  CancelBookingSchema,
+  CreateBookingSchema,
+  DateString,
+  MyBookingsQuery,
+  ObjectIdString,
+  OwnerBookingsQuery,
+} from "@booking-sport/shared";
+import { requireAuth, requireRole } from "../../middleware/auth";
+import { asyncHandler } from "../../utils/asyncHandler";
+import * as bookings from "./booking.service";
 
 export const bookingRouter = Router();
 
-// Lịch trống của một sân trong ngày
-bookingRouter.get("/courts/:courtId/availability", async (req, res, next) => {
-  try {
+const id = (v: string) => ObjectIdString.parse(v);
+
+// Lịch trống của một sân trong ngày (công khai)
+bookingRouter.get(
+  "/courts/:courtId/availability",
+  asyncHandler(async (req, res) => {
     const date = DateString.parse(req.query.date);
-    res.json(await getAvailability(req.params.courtId, date));
-  } catch (err) {
-    next(err);
-  }
-});
+    res.json(await bookings.getAvailability(id(req.params.courtId), date));
+  })
+);
 
-bookingRouter.post("/bookings", requireAuth, async (req, res, next) => {
-  try {
-    const input = CreateBookingSchema.parse(req.body);
-    res.status(201).json(await createBooking(req.user!.id, input));
-  } catch (err) {
-    next(err);
-  }
-});
+bookingRouter.post(
+  "/bookings",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await bookings.createBooking(req.user!, CreateBookingSchema.parse(req.body)));
+  })
+);
 
-bookingRouter.post("/bookings/:id/cancel", requireAuth, async (req, res, next) => {
-  try {
-    const { reason } = z.object({ reason: z.string().max(300).optional() }).parse(req.body ?? {});
-    res.json(await cancelBooking(req.params.id, req.user!.id, reason));
-  } catch (err) {
-    next(err);
-  }
-});
+/** Lịch đặt của tôi: scope=upcoming|past|all */
+bookingRouter.get(
+  "/bookings/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const q = MyBookingsQuery.parse(req.query);
+    res.json(await bookings.listMyBookings(req.user!, q.scope, q.page, q.limit));
+  })
+);
+
+/** Lịch đặt các sân mình quản lý (chủ sân), admin xem tất cả. */
+bookingRouter.get(
+  "/owner/bookings",
+  requireAuth,
+  requireRole("owner", "admin"),
+  asyncHandler(async (req, res) => {
+    res.json(await bookings.listOwnerBookings(req.user!, OwnerBookingsQuery.parse(req.query)));
+  })
+);
+
+bookingRouter.get(
+  "/bookings/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json(await bookings.getBooking(id(req.params.id), req.user!));
+  })
+);
+
+bookingRouter.post(
+  "/bookings/:id/confirm",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json(await bookings.confirmBooking(id(req.params.id), req.user!));
+  })
+);
+
+bookingRouter.post(
+  "/bookings/:id/cancel",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { reason } = CancelBookingSchema.parse(req.body ?? {});
+    res.json(await bookings.cancelBooking(id(req.params.id), req.user!, reason));
+  })
+);

@@ -27,6 +27,10 @@ export default function ProfileScreen() {
         <Row label="Vai trò" value={user ? ROLE_LABEL[user.role] : ''} />
       </View>
 
+      <Button title="Lịch đặt của tôi" variant="outline" onPress={() => router.push('/bookings')} />
+      {user?.role === 'owner' || user?.role === 'admin' ? (
+        <Button title="Quản lý lịch đặt sân" onPress={() => router.push('/owner/bookings')} />
+      ) : null}
       <Button title="Đăng xuất" variant="outline" onPress={() => void logout()} />
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.api}>

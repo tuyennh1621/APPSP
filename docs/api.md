@@ -69,8 +69,20 @@ Dữ liệu mẫu: đặt `SEED_DEMO=true` thì khi khởi động server tạo 
 
 ## Bookings
 
-| Method | Path | Auth | Mô tả |
+| Method | Path | Quyền | Mô tả |
 |---|---|---|---|
 | GET | `/courts/:courtId/availability?date=YYYY-MM-DD` | – | Lịch trống `[{ slot, end, price, available }]`; slot đã qua giờ (giờ VN) và sân bảo trì coi như không trống |
-| POST | `/bookings` | ✓ | Đặt sân `{ courtId, date, slots[] }`, trùng slot trả 409 |
-| POST | `/bookings/:id/cancel` | ✓ | Hủy sân `{ reason? }` |
+| POST | `/bookings` | ✓ | Đặt sân `{ courtId, date, slots[], paymentMethod?: "pay_at_venue", note? }`. Trùng slot → 409 |
+| GET | `/bookings/me?scope=upcoming\|past\|all` | ✓ | Lịch đặt của tôi |
+| GET | `/bookings/:id` | người đặt, chủ sân, admin | Chi tiết; có `canCancel`, `canConfirm` theo người xem |
+| POST | `/bookings/:id/confirm` | chủ sân, admin | Xác nhận booking trả tại sân |
+| POST | `/bookings/:id/cancel` | người đặt, chủ sân, admin | Hủy `{ reason? }`, nhả slot ngay |
+| GET | `/owner/bookings?date&venueId&status` | owner, admin | Lịch đặt các sân mình quản lý (admin: tất cả), kèm tên + SĐT khách |
+
+Quy tắc:
+- Các slot trong một lượt đặt phải cùng sân con và liền nhau; đặt trước tối đa 30 ngày (`BOOKING_MAX_DAYS_AHEAD`).
+- **Trả tại sân**: booking "Chờ xác nhận", giữ chỗ tới khi chủ sân xác nhận hoặc từ chối (không tự hết hạn). Mỗi khách tối đa 3 lượt đang chờ (`MAX_PENDING_BOOKINGS`).
+- Khách hủy: đang chờ thì hủy được tới giờ chơi; đã xác nhận phải trước giờ chơi ít nhất 2 tiếng (`CANCEL_BEFORE_MINUTES`). Chủ sân hủy được tới khi hết giờ chơi.
+- Thanh toán online chưa mở (trả 400).
+- Booking đã xác nhận mà hết giờ chơi hiển thị là "Đã chơi" (`completed`).
+- `ADMIN_PHONES=0912...,0987...`: khi server khởi động, nâng các SĐT đã đăng ký lên admin.

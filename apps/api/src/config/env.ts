@@ -10,6 +10,16 @@ const EnvSchema = z.object({
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("30d"),
   BOOKING_HOLD_MINUTES: z.coerce.number().default(10),
+  /** Khách được hủy booking đã xác nhận nếu còn ít nhất N phút tới giờ chơi */
+  CANCEL_BEFORE_MINUTES: z.coerce.number().default(120),
+  /** Số booking trả tại sân đang chờ xác nhận tối đa mỗi khách */
+  MAX_PENDING_BOOKINGS: z.coerce.number().default(3),
+  BOOKING_MAX_DAYS_AHEAD: z.coerce.number().default(30),
+  /** Danh sách SĐT (phân cách dấu phẩy) được nâng lên admin khi server khởi động */
+  ADMIN_PHONES: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.split(",").map((p) => p.trim()).filter(Boolean) : [])),
   /** "true": tạo dữ liệu mẫu (môn, sân, bảng giá) khi server khởi động */
   SEED_DEMO: z.string().optional().transform((v) => v === "true"),
 });

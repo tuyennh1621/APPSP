@@ -1,7 +1,7 @@
-import type { CourtDto } from '@booking-sport/shared';
+import type { AvailabilitySlot, CourtDto } from '@booking-sport/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -15,13 +15,37 @@ import { formatVND, nextDays } from '@/lib/format';
 
 const DAYS = nextDays(7);
 
+type Selection = { courtId: string; slots: AvailabilitySlot[] } | null;
+
+/**
+ * Chọn slot: bấm để thêm/bỏ. Chỉ chọn trong một sân con và các slot phải liền nhau;
+ * bấm một slot không liền kề thì bắt đầu lựa chọn mới từ slot đó.
+ */
+function toggleSlot(sel: Selection, courtId: string, slot: AvailabilitySlot): Selection {
+  if (!sel || sel.courtId !== courtId) return { courtId, slots: [slot] };
+  const slots = sel.slots;
+  const idx = slots.findIndex((s) => s.slot === slot.slot);
+  if (idx >= 0) {
+    // Bỏ slot đầu thì giữ phần còn lại; bỏ slot ở giữa/cuối thì cắt về phần trước nó
+    if (idx === 0) return slots.length > 1 ? { courtId, slots: slots.slice(1) } : null;
+    return { courtId, slots: slots.slice(0, idx) };
+  }
+  const first = slots[0];
+  const last = slots[slots.length - 1];
+  if (slot.end === first.slot) return { courtId, slots: [slot, ...slots] };
+  if (slot.slot === last.end) return { courtId, slots: [...slots, slot] };
+  return { courtId, slots: [slot] };
+}
+
 export default function VenueDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const venue = useVenue(id);
   const [date, setDate] = useState(DAYS[0].date);
+  const [selection, setSelection] = useState<Selection>(null);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const total = useMemo(() => selection?.slots.reduce((sum, s) => sum + s.price, 0) ?? 0, [selection]);
 
   if (!venue.data) {
     return (
@@ -33,6 +57,9 @@ export default function VenueDetailScreen() {
   }
 
   const v = venue.data;
+  const court = v.courts.find((c) => c.id === selection?.courtId);
+  const day = DAYS.find((d) => d.date === date);
+
   return (
     <Screen>
       <Button title="‹ Danh sách sân" variant="outline" onPress={back} />
@@ -52,25 +79,72 @@ export default function VenueDetailScreen() {
       <ThemedText type="smallBold">Chọn ngày</ThemedText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
         {DAYS.map((d) => (
-          <Chip key={d.date} label={`${d.weekday} ${d.label}`} selected={d.date === date} onPress={() => setDate(d.date)} />
+          <Chip
+            key={d.date}
+            label={`${d.weekday} ${d.label}`}
+            selected={d.date === date}
+            onPress={() => {
+              setDate(d.date);
+              setSelection(null);
+            }}
+          />
         ))}
       </ScrollView>
 
+      <ThemedText type="small" themeColor="textSecondary">
+        Bấm vào giờ trống để chọn. Muốn chơi nhiều giờ thì chọn các khung liền nhau.
+      </ThemedText>
+
       {v.courts.length === 0 ? <StateView empty="Sân chưa có sân con nào." /> : null}
       {v.courts.map((c) => (
-        <CourtSlots key={c.id} court={c} date={date} />
+        <CourtSlots
+          key={c.id}
+          court={c}
+          date={date}
+          selected={selection?.courtId === c.id ? selection.slots.map((s) => s.slot) : []}
+          onToggle={(slot) => setSelection((sel) => toggleSlot(sel, c.id, slot))}
+        />
       ))}
 
-      <View style={[styles.note, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Đặt sân và thanh toán sẽ có ở bản tiếp theo. Hiện bạn có thể xem giờ trống và giá từng khung.
-        </ThemedText>
-      </View>
+      {selection && court ? (
+        <View style={[styles.summary, { backgroundColor: theme.backgroundElement, borderColor: theme.primary }]}>
+          <ThemedText type="smallBold">
+            {court.name} · {selection.slots[0].slot}–{selection.slots[selection.slots.length - 1].end}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {day?.weekday} {day?.label} · {selection.slots.length} khung · Tổng {formatVND(total)}
+          </ThemedText>
+          <Button
+            title="Tiếp tục đặt sân"
+            onPress={() =>
+              router.push({
+                pathname: '/booking/new',
+                params: {
+                  venueId: v.id,
+                  courtId: selection.courtId,
+                  date,
+                  slots: selection.slots.map((s) => s.slot).join(','),
+                },
+              })
+            }
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
-function CourtSlots({ court, date }: { court: CourtDto; date: string }) {
+function CourtSlots({
+  court,
+  date,
+  selected,
+  onToggle,
+}: {
+  court: CourtDto;
+  date: string;
+  selected: string[];
+  onToggle: (slot: AvailabilitySlot) => void;
+}) {
   const theme = useTheme();
   const slots = useAvailability(court.id, date);
   const free = slots.data?.filter((s) => s.available).length ?? 0;
@@ -93,24 +167,40 @@ function CourtSlots({ court, date }: { court: CourtDto; date: string }) {
         <StateView loading={slots.isLoading} error={slots.error} onRetry={() => void slots.refetch()} />
       ) : slots.data?.length ? (
         <View style={styles.grid}>
-          {slots.data.map((s) => (
-            <View
-              key={s.slot}
-              accessibilityLabel={`${s.slot} đến ${s.end}, ${formatVND(s.price)}, ${s.available ? 'còn trống' : 'đã kín'}`}
-              style={[
-                styles.slot,
-                s.available
-                  ? { borderColor: theme.primary, backgroundColor: theme.background }
-                  : { borderColor: theme.border, backgroundColor: theme.backgroundSelected, opacity: 0.6 },
-              ]}>
-              <ThemedText type="smallBold" style={!s.available && styles.strike}>
-                {s.slot}–{s.end}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {s.available ? formatVND(s.price) : 'Đã kín'}
-              </ThemedText>
-            </View>
-          ))}
+          {slots.data.map((s) => {
+            const isSelected = selected.includes(s.slot);
+            return (
+              <Pressable
+                key={s.slot}
+                disabled={!s.available}
+                onPress={() => onToggle(s)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected, disabled: !s.available }}
+                accessibilityLabel={`${s.slot} đến ${s.end}, ${formatVND(s.price)}, ${s.available ? 'còn trống' : 'đã kín'}`}
+                style={[
+                  styles.slot,
+                  isSelected
+                    ? { borderColor: theme.primary, backgroundColor: theme.primary }
+                    : s.available
+                      ? { borderColor: theme.primary, backgroundColor: theme.background }
+                      : { borderColor: theme.border, backgroundColor: theme.backgroundSelected, opacity: 0.6 },
+                ]}>
+                <ThemedText
+                  type="smallBold"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.slotTime, !s.available && styles.strike, isSelected && { color: theme.primaryText }]}>
+                  {s.slot}–{s.end}
+                </ThemedText>
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  style={isSelected ? { color: theme.primaryText } : undefined}>
+                  {s.available ? formatVND(s.price) : 'Đã kín'}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
         </View>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
@@ -136,6 +226,7 @@ const styles = StyleSheet.create({
     width: '31.5%',
     alignItems: 'center',
   },
+  slotTime: { fontSize: 13, letterSpacing: -0.2 },
   strike: { textDecorationLine: 'line-through' },
-  note: { borderRadius: Radius.md, padding: Spacing.three },
+  summary: { borderWidth: 2, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
 });

@@ -29,3 +29,9 @@ export function nextDays(n: number): { date: string; weekday: string; label: str
     };
   });
 }
+
+/** "2026-12-20" -> "CN, 20/12/2026" */
+export function formatDateVN(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${WEEKDAY[d.getUTCDay()]}, ${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
+}
