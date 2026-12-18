@@ -13,6 +13,7 @@ import type {
 } from "@booking-sport/shared";
 import type { AuthUser } from "../../middleware/auth";
 import { HttpError, NotFoundError } from "../../utils/errors";
+import { UserModel } from "../users/user.model";
 import { CourtModel } from "./court.model";
 import { PricingRuleModel } from "./pricingRule.model";
 import { SportModel } from "./sport.model";
@@ -222,12 +223,20 @@ async function assertSportsExist(ids: string[] | undefined) {
 /** Chủ sân tạo -> chờ admin duyệt. Admin tạo -> hoạt động luôn. */
 export async function createVenue(user: AuthUser, input: CreateVenueInput) {
   await assertSportsExist(input.sportIds);
+  if (user.role !== "admin") {
+    const pending = await VenueModel.countDocuments({ ownerId: user.id, status: "pending" });
+    if (pending >= 3) throw new HttpError(429, "Bạn đang có 3 sân chờ duyệt. Vui lòng chờ admin duyệt trước khi thêm sân mới.");
+  }
+  // Khách hàng đăng ký sân đầu tiên thì trở thành chủ sân (app gọi /auth/refresh để nhận quyền mới)
+  if (user.role === "customer") {
+    await UserModel.updateOne({ _id: user.id, role: "customer" }, { $set: { role: "owner" } });
+  }
   const venue = await VenueModel.create({
     ...venueFields(input),
     ownerId: user.id,
     status: user.role === "admin" ? "active" : "pending",
   });
-  return getVenue(String(venue._id), user);
+  return getVenue(String(venue._id), { ...user, role: user.role === "customer" ? "owner" : user.role });
 }
 
 export async function updateVenue(user: AuthUser, id: string, input: UpdateVenueInput) {

@@ -41,6 +41,14 @@ async function refreshTokens(): Promise<StoredTokens | null> {
   }
 }
 
+/** Lấy token mới ngay (vd. sau khi đổi quyền) để access token mang role mới. */
+export async function forceRefresh(): Promise<boolean> {
+  refreshing ??= refreshTokens().finally(() => {
+    refreshing = null;
+  });
+  return !!(await refreshing);
+}
+
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 api.interceptors.response.use(

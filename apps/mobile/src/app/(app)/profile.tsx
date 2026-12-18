@@ -29,8 +29,13 @@ export default function ProfileScreen() {
 
       <Button title="Lịch đặt của tôi" variant="outline" onPress={() => router.push('/bookings')} />
       {user?.role === 'owner' || user?.role === 'admin' ? (
-        <Button title="Quản lý lịch đặt sân" onPress={() => router.push('/owner/bookings')} />
-      ) : null}
+        <>
+          <Button title="Quản lý lịch đặt sân" onPress={() => router.push('/owner/bookings')} />
+          <Button title={user.role === 'admin' ? 'Quản lý & duyệt sân' : 'Sân của tôi'} variant="outline" onPress={() => router.push('/manage')} />
+        </>
+      ) : (
+        <Button title="Bạn là chủ sân? Đăng ký sân" variant="outline" onPress={() => router.push('/manage/venue-form')} />
+      )}
       <Button title="Đăng xuất" variant="outline" onPress={() => void logout()} />
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.api}>
