@@ -10,6 +10,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCreateBooking } from '@/hooks/use-bookings';
+import { usePreviewPromotion } from '@/hooks/use-promotions';
 import { useTheme } from '@/hooks/use-theme';
 import { useAvailability, useVenue } from '@/hooks/use-venues';
 import { getErrorMessage } from '@/lib/api';
@@ -23,6 +24,9 @@ export default function NewBookingScreen() {
   const availability = useAvailability(params.courtId, params.date);
   const create = useCreateBooking();
   const [note, setNote] = useState('');
+  const [code, setCode] = useState('');
+  const preview = usePreviewPromotion();
+  const applied = preview.data && preview.variables?.code === code.trim().toUpperCase() ? preview.data : null;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -46,6 +50,7 @@ export default function NewBookingScreen() {
   const chosen = availability.data.filter((s) => slotKeys.includes(s.slot));
   const unavailable = chosen.filter((s) => !s.available);
   const total = chosen.reduce((sum, s) => sum + s.price, 0);
+  const payable = applied ? applied.finalPrice : total;
   const conflict = create.error && getErrorMessage(create.error).includes('vừa có người đặt');
 
   async function onSubmit() {
@@ -55,6 +60,7 @@ export default function NewBookingScreen() {
       slots: slotKeys,
       paymentMethod: 'pay_at_venue',
       note: note.trim() || undefined,
+      promotionCode: applied?.code,
     });
     router.replace({ pathname: '/bookings/[id]', params: { id: booking.id, created: '1' } });
   }
@@ -78,8 +84,45 @@ export default function NewBookingScreen() {
           <Row key={s.slot} label={`${s.slot}–${s.end}`} value={formatVND(s.price)} />
         ))}
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <Row label="Tổng tiền" value={formatVND(total)} bold />
+        {applied ? (
+          <>
+            <Row label="Tạm tính" value={formatVND(total)} />
+            <Row label={`Mã ${applied.code}`} value={`−${formatVND(applied.discount)}`} />
+          </>
+        ) : null}
+        <Row label="Tổng tiền" value={formatVND(payable)} bold />
       </View>
+
+      <ThemedText type="smallBold">Mã khuyến mãi</ThemedText>
+      <View style={styles.promoRow}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label=""
+            placeholder="Nhập mã (nếu có)"
+            autoCapitalize="characters"
+            value={code}
+            onChangeText={(t) => {
+              setCode(t);
+              preview.reset();
+            }}
+          />
+        </View>
+        <Button
+          title={applied ? 'Đã áp dụng' : 'Áp dụng'}
+          variant="outline"
+          loading={preview.isPending}
+          disabled={!code.trim() || !!applied}
+          onPress={() =>
+            preview.mutate({ code: code.trim().toUpperCase(), courtId: params.courtId, date: params.date, slots: slotKeys })
+          }
+        />
+      </View>
+      {applied ? (
+        <Text style={[styles.ok, { color: theme.primary }]}>
+          {applied.name}: giảm {formatVND(applied.discount)}
+        </Text>
+      ) : null}
+      {preview.error ? <Text style={[styles.error, { color: theme.danger }]}>{getErrorMessage(preview.error)}</Text> : null}
 
       <ThemedText type="smallBold">Thanh toán</ThemedText>
       <View style={[styles.option, { borderColor: theme.primary }]}>
@@ -115,7 +158,7 @@ export default function NewBookingScreen() {
       {conflict || unavailable.length ? (
         <Button title="Chọn lại giờ" onPress={back} />
       ) : (
-        <Button title={`Đặt sân · ${formatVND(total)}`} loading={create.isPending} disabled={!chosen.length} onPress={() => void onSubmit().catch(() => {})} />
+        <Button title={`Đặt sân · ${formatVND(payable)}`} loading={create.isPending} disabled={!chosen.length} onPress={() => void onSubmit().catch(() => {})} />
       )}
     </Screen>
   );
@@ -139,4 +182,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   option: { borderWidth: 1.5, borderRadius: Radius.md, padding: Spacing.three, gap: Spacing.half },
   error: { fontSize: 14, textAlign: 'center' },
+  ok: { fontSize: 14, fontWeight: 600 },
+  promoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
 });

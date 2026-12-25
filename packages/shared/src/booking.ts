@@ -11,7 +11,7 @@ export const CreateBookingSchema = z.object({
   slots: z.array(SlotString).min(1, "Chọn ít nhất một khung giờ").max(12, "Tối đa 12 khung giờ mỗi lần đặt"),
   paymentMethod: PaymentMethod.default("pay_at_venue"),
   note: z.string().trim().max(300, "Ghi chú tối đa 300 ký tự").optional(),
-  promotionCode: z.string().optional(),
+  promotionCode: z.string().trim().toUpperCase().max(20).optional(),
 });
 export type CreateBookingInput = z.infer<typeof CreateBookingSchema>;
 
@@ -57,6 +57,7 @@ export interface BookingDto {
   totalPrice: number;
   discount: number;
   finalPrice: number;
+  promotionCode?: string;
   note?: string;
   venue: { id: string; name: string; address: string; phone?: string };
   court: { id: string; name: string; sportName?: string };
