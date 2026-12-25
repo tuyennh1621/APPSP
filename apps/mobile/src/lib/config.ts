@@ -8,3 +8,7 @@
 const RENDER_API = 'https://sportbook-api-opcw.onrender.com';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || RENDER_API).replace(/\/$/, '');
+
+/** Email hỗ trợ hiển thị trong chính sách quyền riêng tư và điều khoản (đặt EXPO_PUBLIC_SUPPORT_EMAIL). */
+export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || '';
+export const SUPPORT_CONTACT = SUPPORT_EMAIL ? `email ${SUPPORT_EMAIL}` : 'kênh hỗ trợ ghi trên trang ứng dụng tại Google Play';

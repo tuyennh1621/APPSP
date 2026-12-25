@@ -210,7 +210,7 @@ function venueFields(input: Partial<CreateVenueInput>) {
     ...rest,
     ...(sportIds ? { sportIds: sportIds.map(oid) } : {}),
     ...(lat !== undefined && lng !== undefined
-      ? { location: { type: "Point", coordinates: [lng, lat] } }
+      ? { location: { type: "Point" as const, coordinates: [lng, lat] } }
       : {}),
   };
 }
@@ -266,7 +266,11 @@ export async function setVenueStatus(id: string, status: VenueStatus) {
 
 // ---------- Courts ----------
 
-export async function createCourt(user: AuthUser, venueId: string, input: { name: string; sportId: string; status: string }) {
+export async function createCourt(
+  user: AuthUser,
+  venueId: string,
+  input: { name: string; sportId: string; status: "active" | "maintenance" }
+) {
   const venue = await assertCanManageVenue(venueId, user);
   await assertSportsExist([input.sportId]);
   const court = await CourtModel.create({ ...input, venueId: venue._id });
@@ -275,7 +279,11 @@ export async function createCourt(user: AuthUser, venueId: string, input: { name
   return (await courtDtos(venue._id, true)).find((c) => c.id === String(court._id))!;
 }
 
-export async function updateCourt(user: AuthUser, courtId: string, input: Partial<{ name: string; sportId: string; status: string }>) {
+export async function updateCourt(
+  user: AuthUser,
+  courtId: string,
+  input: Partial<{ name: string; sportId: string; status: "active" | "maintenance" }>
+) {
   const court = await assertCanManageCourt(courtId, user);
   if (input.sportId) await assertSportsExist([input.sportId]);
   court.set(input);

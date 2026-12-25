@@ -462,7 +462,7 @@ export async function confirmOnlinePayment(bookingId: string) {
       const booking = await BookingModel.findOneAndUpdate(
         { _id: bookingId, status: "pending", expiresAt: { $gt: new Date() } },
         { $set: { status: "confirmed", confirmedAt: new Date() }, $unset: { expiresAt: 1 } },
-        { session, new: true }
+        { session, returnDocument: "after" }
       );
       if (!booking) throw new ConflictError("Booking đã hết hạn giữ chỗ, cần hoàn tiền");
       const res = await SlotLockModel.updateMany({ bookingId }, { $unset: { expiresAt: 1 } }, { session });

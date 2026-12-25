@@ -32,6 +32,7 @@ Luồng ở app mobile: lưu 2 token trong `expo-secure-store`; khi API trả 40
 |---|---|---|---|
 | GET | `/me` | mọi user | Thông tin tài khoản |
 | PATCH | `/me` | mọi user | Sửa `name, email, avatarUrl` |
+| DELETE | `/me` | mọi user | Xóa tài khoản `{ password }`: hủy lượt đặt sắp tới, ẩn sân (nếu là chủ sân), xóa tên/SĐT/email/thông báo/push token; lịch sử và đánh giá giữ ở dạng ẩn danh |
 | POST | `/me/fcm-tokens` | mọi user | Đăng ký FCM token `{ token }` để nhận push |
 | DELETE | `/me/fcm-tokens` | mọi user | Gỡ FCM token khi đăng xuất |
 | GET | `/` | admin | Danh sách, lọc `q, role, status, page, limit` |
@@ -151,3 +152,10 @@ Socket.IO cùng địa chỉ API. App gửi `court:join { courtId, date }` khi x
 - Đăng ký/đăng nhập/refresh: 30 lần/15 phút mỗi IP.
 - Đặt sân, xem trước mã: 60 lần/giờ mỗi tài khoản.
 Vượt giới hạn trả 429 với thông báo tiếng Việt.
+
+## Trang công khai
+
+- Chính sách quyền riêng tư: `https://sportbook-web-opcw.onrender.com/privacy`
+- Điều khoản sử dụng: `https://sportbook-web-opcw.onrender.com/terms`
+
+Dùng hai link này khi khai báo trên Google Play (Privacy policy, Data deletion). Email hỗ trợ hiển thị trên hai trang lấy từ `EXPO_PUBLIC_SUPPORT_EMAIL`.

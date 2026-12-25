@@ -66,3 +66,22 @@ export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
 }
+
+export const ForgotPasswordSchema = z.object({ phone: VnPhone });
+
+export const ResetPasswordSchema = z.object({
+  phone: VnPhone,
+  code: z.string().trim().regex(/^\d{6}$/, "Mã gồm 6 chữ số"),
+  newPassword: Password,
+});
+
+export const DeleteAccountSchema = z.object({
+  password: z.string().min(1, "Nhập mật khẩu để xác nhận"),
+});
+
+/** "tuyen.nguyen@gmail.com" -> "tu*****@gmail.com" */
+export function maskEmail(email: string): string {
+  const [name, domain] = email.split("@");
+  if (!domain) return email;
+  return `${name.slice(0, 2)}${"*".repeat(Math.max(3, name.length - 2))}@${domain}`;
+}

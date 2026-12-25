@@ -9,7 +9,13 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     avatarUrl: String,
     role: { type: String, enum: ["customer", "owner", "admin"], default: "customer" },
-    status: { type: String, enum: ["active", "blocked"], default: "active" },
+    status: { type: String, enum: ["active", "blocked", "deleted"], default: "active" },
+    deletedAt: Date,
+    // Quên mật khẩu: lưu băm của mã 6 số, không lưu mã gốc
+    resetCodeHash: { type: String, select: false },
+    resetCodeExpires: { type: Date, select: false },
+    resetAttempts: { type: Number, default: 0, select: false },
+    resetRequestedAt: { type: Date, select: false },
     // Tăng lên khi đăng xuất tất cả / đổi mật khẩu / bị khóa -> mọi refresh token cũ mất hiệu lực
     tokenVersion: { type: Number, default: 0, select: false },
     fcmTokens: { type: [String], default: [], select: false },

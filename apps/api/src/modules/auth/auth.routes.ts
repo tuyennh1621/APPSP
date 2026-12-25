@@ -1,5 +1,12 @@
 import { Router } from "express";
-import { ChangePasswordSchema, LoginSchema, RefreshSchema, RegisterSchema } from "@booking-sport/shared";
+import {
+  ChangePasswordSchema,
+  ForgotPasswordSchema,
+  LoginSchema,
+  RefreshSchema,
+  RegisterSchema,
+  ResetPasswordSchema,
+} from "@booking-sport/shared";
 import { requireAuth } from "../../middleware/auth";
 import { authLimiter } from "../../middleware/rate-limit";
 import { asyncHandler } from "../../utils/asyncHandler";
@@ -47,5 +54,25 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = ChangePasswordSchema.parse(req.body);
     res.json(await auth.changePassword(req.user!.id, currentPassword, newPassword));
+  })
+);
+
+/** Gửi mã 6 số qua email để đặt lại mật khẩu. */
+authRouter.post(
+  "/forgot-password",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const { phone } = ForgotPasswordSchema.parse(req.body);
+    res.json(await auth.requestPasswordReset(phone));
+  })
+);
+
+/** Nhập mã + mật khẩu mới; thành công thì đăng nhập luôn. */
+authRouter.post(
+  "/reset-password",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const { phone, code, newPassword } = ResetPasswordSchema.parse(req.body);
+    res.json(await auth.resetPassword(phone, code, newPassword));
   })
 );

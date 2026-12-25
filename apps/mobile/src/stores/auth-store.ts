@@ -16,6 +16,8 @@ interface AuthState {
   logout: () => Promise<void>;
   /** Làm mới token + thông tin user (dùng khi quyền thay đổi, vd. vừa thành chủ sân). */
   reloadUser: () => Promise<void>;
+  /** Dùng phiên đăng nhập mới do server trả về (sau đặt lại/đổi mật khẩu). */
+  applyAuth: (data: AuthResponse) => Promise<void>;
 }
 
 async function applySession(data: AuthResponse) {
@@ -51,6 +53,11 @@ export const useAuth = create<AuthState>((set) => ({
 
   register: async (input) => {
     const { data } = await api.post<AuthResponse>('/auth/register', input);
+    await applySession(data);
+    set({ status: 'signedIn', user: data.user });
+  },
+
+  applyAuth: async (data) => {
     await applySession(data);
     set({ status: 'signedIn', user: data.user });
   },

@@ -133,13 +133,13 @@ export async function seedDemo() {
           status: "active",
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     for (const courtName of v.courts) {
       const court = await CourtModel.findOneAndUpdate(
         { venueId: venue._id, name: courtName },
         { $setOnInsert: { venueId: venue._id, name: courtName, sportId, status: "active" } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
       if (!(await PricingRuleModel.exists({ courtId: court._id }))) {
         await PricingRuleModel.insertMany(pricingRules(v.price, v.slotMinutes).map((r) => ({ ...r, courtId: court._id })));

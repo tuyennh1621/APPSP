@@ -61,6 +61,17 @@ export default function RegisterScreen() {
       {formError ? <Text style={[styles.formError, { color: theme.danger }]}>{formError}</Text> : null}
 
       <Button title="Đăng ký" loading={loading} onPress={onSubmit} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.legal}>
+        Bằng việc đăng ký, bạn đồng ý với{' '}
+        <Link href="/terms">
+          <Text style={{ color: theme.primary }}>Điều khoản sử dụng</Text>
+        </Link>{' '}
+        và{' '}
+        <Link href="/privacy">
+          <Text style={{ color: theme.primary }}>Chính sách quyền riêng tư</Text>
+        </Link>
+        . Nên nhập email để lấy lại mật khẩu khi quên.
+      </ThemedText>
 
       <View style={styles.footer}>
         <ThemedText themeColor="textSecondary">Đã có tài khoản?</ThemedText>
@@ -77,4 +88,5 @@ const styles = StyleSheet.create({
   formError: { fontSize: 14, textAlign: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.one, marginTop: Spacing.two },
   link: { fontSize: 16, fontWeight: 600 },
+  legal: { textAlign: 'center' },
 });
