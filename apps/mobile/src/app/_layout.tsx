@@ -40,6 +40,9 @@ export default function RootLayout() {
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
+          {/* Trang công khai: xem được khi chưa đăng nhập */}
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="terms" />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

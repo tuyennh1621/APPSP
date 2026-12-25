@@ -25,7 +25,7 @@ async function main() {
       $setOnInsert: { name, phone },
       $inc: { tokenVersion: 1 },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   console.log(`Admin sẵn sàng: ${user.phone} (${user._id})`);
   await mongoose.disconnect();

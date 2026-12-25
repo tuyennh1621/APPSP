@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AdminUpdateUserSchema, UpdateProfileSchema, UserRole, UserStatus } from "@booking-sport/shared";
+import { AdminUpdateUserSchema, DeleteAccountSchema, UpdateProfileSchema, UserRole, UserStatus } from "@booking-sport/shared";
 import { requireAuth, requireRole } from "../../middleware/auth";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { HttpError, NotFoundError } from "../../utils/errors";
+import { deleteAccount } from "./account.service";
 import { UserModel, toPublicUser } from "./user.model";
 
 export const userRouter = Router();
@@ -25,13 +26,22 @@ userRouter.patch(
   asyncHandler(async (req, res) => {
     const data = UpdateProfileSchema.parse(req.body);
     try {
-      const user = await UserModel.findByIdAndUpdate(req.user!.id, { $set: data }, { new: true, runValidators: true });
+      const user = await UserModel.findByIdAndUpdate(req.user!.id, { $set: data }, { returnDocument: "after", runValidators: true });
       if (!user) throw new NotFoundError("Không tìm thấy tài khoản");
       res.json(toPublicUser(user));
     } catch (err) {
       if ((err as { code?: number }).code === 11000) throw new HttpError(409, "Email đã được sử dụng");
       throw err;
     }
+  })
+);
+
+/** Xóa tài khoản (cần nhập lại mật khẩu). */
+userRouter.delete(
+  "/me",
+  asyncHandler(async (req, res) => {
+    const { password } = DeleteAccountSchema.parse(req.body ?? {});
+    res.json(await deleteAccount(req.user!, password));
   })
 );
 
@@ -52,7 +62,7 @@ userRouter.get(
   requireRole("admin"),
   asyncHandler(async (req, res) => {
     const { q, role, status, page, limit } = ListQuery.parse(req.query);
-    const filter: Record<string, unknown> = {};
+    const filter: Record<string, unknown> = { status: { $ne: "deleted" } };
     if (role) filter.role = role;
     if (status) filter.status = status;
     if (q) {
@@ -77,7 +87,7 @@ userRouter.patch(
     const user = await UserModel.findByIdAndUpdate(
       req.params.id,
       { $set: data, $inc: { tokenVersion: 1 } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!user) throw new NotFoundError("Không tìm thấy tài khoản");
     res.json(toPublicUser(user));

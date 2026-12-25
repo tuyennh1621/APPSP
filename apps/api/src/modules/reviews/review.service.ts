@@ -73,11 +73,11 @@ type ReviewDoc = {
 async function toDtos(reviews: ReviewDoc[], viewer?: AuthUser): Promise<ReviewDto[]> {
   if (!reviews.length) return [];
   const [users, courts, venues] = await Promise.all([
-    UserModel.find({ _id: { $in: reviews.map((r) => r.userId) } }, { name: 1 }).lean(),
+    UserModel.find({ _id: { $in: reviews.map((r) => r.userId) } }, { name: 1, status: 1 }).lean(),
     CourtModel.find({ _id: { $in: reviews.map((r) => r.courtId).filter(Boolean) } }, { name: 1 }).lean(),
     VenueModel.find({ _id: { $in: reviews.map((r) => r.venueId) } }, { ownerId: 1 }).lean(),
   ]);
-  const userMap = new Map(users.map((u) => [String(u._id), u.name]));
+  const userMap = new Map(users.map((u) => [String(u._id), u.status === "deleted" ? null : u.name]));
   const courtMap = new Map(courts.map((c) => [String(c._id), c.name]));
   const ownerMap = new Map(venues.map((v) => [String(v._id), String(v.ownerId)]));
   return reviews.map((r) => {
@@ -87,7 +87,7 @@ async function toDtos(reviews: ReviewDoc[], viewer?: AuthUser): Promise<ReviewDt
       venueId: String(r.venueId),
       rating: r.rating,
       comment: r.comment ?? undefined,
-      authorName: shortName(userMap.get(String(r.userId)) ?? "Khách"),
+      authorName: userMap.get(String(r.userId)) === null ? "Người dùng đã xóa" : shortName(userMap.get(String(r.userId)) ?? "Khách"),
       courtName: r.courtId ? courtMap.get(String(r.courtId)) : undefined,
       createdAt: new Date(r.createdAt).toISOString(),
       reply: r.reply?.text

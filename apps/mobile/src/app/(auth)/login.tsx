@@ -72,6 +72,10 @@ export default function LoginScreen() {
         onSubmitEditing={onSubmit}
       />
 
+      <Link href="/forgot-password" style={styles.forgot}>
+        <Text style={[styles.link, { color: theme.primary, fontSize: 14 }]}>Quên mật khẩu?</Text>
+      </Link>
+
       {formError ? <Text style={[styles.formError, { color: theme.danger }]}>{formError}</Text> : null}
 
       <Button title="Đăng nhập" loading={loading} onPress={onSubmit} />
@@ -91,4 +95,5 @@ const styles = StyleSheet.create({
   formError: { fontSize: 14, textAlign: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.one, marginTop: Spacing.two },
   link: { fontSize: 16, fontWeight: 600 },
+  forgot: { alignSelf: 'flex-end' },
 });

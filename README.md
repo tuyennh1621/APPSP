@@ -88,6 +88,7 @@ Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
   - [x] Đặt sân (trả tại sân), hủy, chủ sân xác nhận
   - [x] Đánh giá sân, thông báo (trong app + Expo push), chữ ký upload Cloudinary
   - [x] Mã khuyến mãi, báo cáo doanh thu, giới hạn gọi API
+  - [x] Quên mật khẩu qua email, xóa tài khoản
 - [ ] Mobile app
   - [x] Đăng nhập / đăng ký (chạy được trên web và Android)
   - [x] Danh sách sân, chi tiết sân, lịch trống theo ngày
@@ -95,6 +96,7 @@ Chi tiết: [apps/mobile/README.md](apps/mobile/README.md).
   - [x] Chủ sân: đăng ký sân (lấy vị trí GPS), sân con, bảng giá; admin duyệt sân
   - [x] Bản đồ + tìm sân gần tôi, chỉ đường, ảnh sân, đánh giá, thông báo
   - [x] Mã khuyến mãi khi đặt sân, báo cáo doanh thu, lịch trống cập nhật tức thì, icon app
+  - [x] Sửa hồ sơ, đổi/quên mật khẩu, xóa tài khoản, chính sách quyền riêng tư, điều khoản
 - [ ] Thanh toán online (PayOS)
 - [ ] Build APK / Google Play: xem [docs/release.md](docs/release.md)
 - [ ] Admin + Owner portal

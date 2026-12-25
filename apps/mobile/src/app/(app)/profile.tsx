@@ -27,6 +27,12 @@ export default function ProfileScreen() {
         <Row label="Vai trò" value={user ? ROLE_LABEL[user.role] : ''} />
       </View>
 
+      <Button title="Sửa hồ sơ, đổi mật khẩu" variant="outline" onPress={() => router.push('/account/edit')} />
+      {!user?.email ? (
+        <ThemedText type="small" style={{ color: theme.danger }}>
+          Bạn chưa có email: thêm email để lấy lại mật khẩu khi quên.
+        </ThemedText>
+      ) : null}
       <Button title="Lịch đặt của tôi" variant="outline" onPress={() => router.push('/bookings')} />
       {user?.role === 'owner' || user?.role === 'admin' ? (
         <>
@@ -40,6 +46,14 @@ export default function ProfileScreen() {
       )}
       <Button title="Đăng xuất" variant="outline" onPress={() => void logout()} />
 
+      <View style={styles.links}>
+        <ThemedText type="small" style={{ color: theme.primary }} onPress={() => router.push('/privacy')}>
+          Chính sách quyền riêng tư
+        </ThemedText>
+        <ThemedText type="small" style={{ color: theme.primary }} onPress={() => router.push('/terms')}>
+          Điều khoản sử dụng
+        </ThemedText>
+      </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.api}>
         Máy chủ: {API_URL}
       </ThemedText>
@@ -62,4 +76,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   api: { textAlign: 'center' },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.four },
 });
