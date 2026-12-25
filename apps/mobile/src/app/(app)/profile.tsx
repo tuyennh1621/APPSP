@@ -32,6 +32,8 @@ export default function ProfileScreen() {
         <>
           <Button title="Quản lý lịch đặt sân" onPress={() => router.push('/owner/bookings')} />
           <Button title={user.role === 'admin' ? 'Quản lý & duyệt sân' : 'Sân của tôi'} variant="outline" onPress={() => router.push('/manage')} />
+          <Button title="Báo cáo doanh thu" variant="outline" onPress={() => router.push('/manage/reports')} />
+          <Button title="Mã khuyến mãi" variant="outline" onPress={() => router.push('/manage/promotions')} />
         </>
       ) : (
         <Button title="Bạn là chủ sân? Đăng ký sân" variant="outline" onPress={() => router.push('/manage/venue-form')} />

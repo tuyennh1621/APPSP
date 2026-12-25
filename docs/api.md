@@ -121,3 +121,33 @@ App upload ảnh lên `https://api.cloudinary.com/v1_1/<cloud>/image/upload`, r�
 ## Bản đồ
 
 App dùng bản đồ OpenStreetMap (Leaflet + tile CARTO Voyager), không cần API key. "Gần tôi" gọi `/venues?lat&lng&radiusKm=50`, kết quả có `distanceM`. Nút "Chỉ đường" mở Google Maps.
+
+## Khuyến mãi
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| POST | `/promotions/preview` | ✓ | `{ code, courtId, date, slots[] }` → `{ code, name, totalPrice, discount, finalPrice }` hoặc 400 kèm lý do |
+| GET | `/owner/promotions` | owner, admin | Mã của các sân mình (admin: tất cả), kèm `state`: scheduled/running/ended/exhausted/disabled |
+| POST | `/promotions` | owner, admin | `{ code, name, type: percent\|fixed, value, maxDiscount?, minOrder?, venueId?, startsAt, endsAt, usageLimit?, perUserLimit? }`. Không có `venueId` = mọi sân (chỉ admin) |
+| PATCH | `/promotions/:id` | owner, admin | `{ name?, endsAt?, usageLimit?, active? }` |
+
+Đặt sân kèm `promotionCode`: server kiểm tra lại mã, trừ lượt trong cùng transaction (an toàn khi nhiều người dùng cùng lúc), lưu `discount`, `finalPrice`, `promotionCode`. Hủy lượt đặt thì hoàn lượt dùng. Giảm theo % làm tròn xuống 1.000đ.
+
+## Báo cáo
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/owner/reports/revenue?from&to&venueId` | owner, admin | Doanh thu (lượt đã xác nhận), doanh thu chờ, giảm giá, số lượt theo trạng thái, tỉ lệ hủy, giờ đã bán, tỉ lệ lấp đầy; chia theo ngày, theo sân, top sân con, theo giờ. Tối đa 92 ngày |
+
+Tỉ lệ lấp đầy = số khung đã bán / số khung mở bán theo bảng giá, chỉ tính tới hôm nay.
+
+## Thời gian thực
+
+Socket.IO cùng địa chỉ API. App gửi `court:join { courtId, date }` khi xem lịch sân; server phát `court:updated { courtId, date }` khi có người đặt/hủy/xác nhận, app tải lại lịch trống.
+
+## Giới hạn gọi API
+
+- Toàn API: 300 yêu cầu/phút mỗi IP.
+- Đăng ký/đăng nhập/refresh: 30 lần/15 phút mỗi IP.
+- Đặt sân, xem trước mã: 60 lần/giờ mỗi tài khoản.
+Vượt giới hạn trả 429 với thông báo tiếng Việt.

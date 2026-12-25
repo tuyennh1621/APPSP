@@ -73,6 +73,7 @@ export default function BookingDetailScreen() {
         <Row label="Sân" value={`${b.court.name}${b.court.sportName ? ` · ${b.court.sportName}` : ''}`} />
         <Row label="Số khung" value={`${b.slots.length}`} />
         <Row label="Thanh toán" value={PAYMENT_METHOD_LABEL[b.paymentMethod]} />
+        {b.discount ? <Row label={`Giảm giá${b.promotionCode ? ` (${b.promotionCode})` : ''}`} value={`−${formatVND(b.discount)}`} /> : null}
         <Row label="Tổng tiền" value={formatVND(b.finalPrice)} />
         {b.venue.phone ? <Row label="Điện thoại sân" value={b.venue.phone} /> : null}
         {b.customer ? <Row label="Khách" value={`${b.customer.name} · ${b.customer.phone}`} /> : null}

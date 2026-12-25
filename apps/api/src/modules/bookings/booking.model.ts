@@ -13,6 +13,8 @@ const bookingSchema = new Schema(
     totalPrice: { type: Number, required: true },
     discount: { type: Number, default: 0 },
     finalPrice: { type: Number, required: true },
+    promotionId: { type: Schema.Types.ObjectId, ref: "Promotion" },
+    promotionCode: String,
     paymentMethod: { type: String, enum: ["pay_at_venue", "online"], default: "pay_at_venue" },
     note: String,
     status: {

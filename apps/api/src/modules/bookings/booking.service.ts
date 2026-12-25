@@ -13,6 +13,7 @@ import { emitCourtUpdated } from "../../realtime/socket";
 import { ConflictError, HttpError, NotFoundError } from "../../utils/errors";
 import { dayOfWeek, fromMinutes, toMinutes, vnNow } from "../../utils/time";
 import { notify } from "../notifications/notification.service";
+import { evaluatePromotion, releasePromotionUse, reservePromotionUse } from "../promotions/promotion.service";
 import { ratingsByBooking } from "../reviews/review.service";
 import { UserModel } from "../users/user.model";
 import { CourtModel } from "../venues/court.model";
@@ -93,6 +94,8 @@ type BookingDoc = {
   discount: number;
   finalPrice: number;
   paymentMethod: string;
+  promotionId?: Types.ObjectId | null;
+  promotionCode?: string | null;
   note?: string | null;
   status: string;
   cancelReason?: string | null;
@@ -155,6 +158,7 @@ async function toDtos(bookings: BookingDoc[], viewer: AuthUser): Promise<Booking
       totalPrice: b.totalPrice,
       discount: b.discount,
       finalPrice: b.finalPrice,
+      promotionCode: b.promotionCode ?? undefined,
       note: b.note ?? undefined,
       venue: {
         id: String(b.venueId),
@@ -189,28 +193,42 @@ async function toDtos(bookings: BookingDoc[], viewer: AuthUser): Promise<Booking
  * - Trả tại sân: booking "Chờ xác nhận", giữ chỗ tới khi chủ sân xác nhận hoặc từ chối.
  * - Online: giữ chỗ BOOKING_HOLD_MINUTES phút chờ thanh toán (chưa mở).
  */
-export async function createBooking(user: AuthUser, input: CreateBookingInput) {
-  if (input.paymentMethod === "online") {
-    throw new HttpError(400, "Thanh toán online chưa hỗ trợ, vui lòng chọn trả tại sân");
-  }
-  const court = await CourtModel.findById(input.courtId).lean();
+/**
+ * Kiểm tra một lựa chọn slot và tính tổng tiền (dùng cho đặt sân và xem trước mã khuyến mãi).
+ */
+export async function quoteBooking(courtId: string, date: string, inputSlots: string[]) {
+  const court = await CourtModel.findById(courtId).lean();
   if (!court || court.status !== "active") throw new NotFoundError("Sân không tồn tại hoặc đang bảo trì");
   const venue = await VenueModel.findById(court.venueId, { status: 1 }).lean();
   if (!venue || venue.status !== "active") throw new NotFoundError("Sân chưa mở đặt");
 
-  const slots = [...new Set(input.slots)].sort((a, b) => toMinutes(a) - toMinutes(b));
-  const prices = await slotPrices(input.courtId, input.date);
+  const slots = [...new Set(inputSlots)].sort((a, b) => toMinutes(a) - toMinutes(b));
+  const prices = await slotPrices(courtId, date);
   const missing = slots.filter((s) => !prices.has(s));
   if (missing.length) throw new HttpError(400, `Khung giờ không mở: ${missing.join(", ")}`);
-  const past = slots.filter((s) => isPast(input.date, s));
+  const past = slots.filter((s) => isPast(date, s));
   if (past.length) throw new HttpError(400, `Khung giờ đã qua: ${past.join(", ")}`);
   if (!areContiguous(slots.map((s) => ({ start: s, end: prices.get(s)!.end })))) {
     throw new HttpError(400, "Các khung giờ phải liền nhau");
   }
   const maxDays = env.BOOKING_MAX_DAYS_AHEAD;
-  if (minutesUntil(input.date, "00:00") > maxDays * 1440) {
+  if (minutesUntil(date, "00:00") > maxDays * 1440) {
     throw new HttpError(400, `Chỉ đặt trước tối đa ${maxDays} ngày`);
   }
+  return {
+    court,
+    venueId: court.venueId,
+    slots,
+    endTime: prices.get(slots[slots.length - 1])!.end,
+    totalPrice: slots.reduce((sum, s) => sum + prices.get(s)!.price, 0),
+  };
+}
+
+export async function createBooking(user: AuthUser, input: CreateBookingInput) {
+  if (input.paymentMethod === "online") {
+    throw new HttpError(400, "Thanh toán online chưa hỗ trợ, vui lòng chọn trả tại sân");
+  }
+  const { court, slots, endTime, totalPrice } = await quoteBooking(input.courtId, input.date, input.slots);
 
   // Chống giữ chỗ ảo: giới hạn số booking trả tại sân đang chờ xác nhận
   const now = vnNow();
@@ -227,7 +245,10 @@ export async function createBooking(user: AuthUser, input: CreateBookingInput) {
     );
   }
 
-  const totalPrice = slots.reduce((sum, s) => sum + prices.get(s)!.price, 0);
+  const promotion = input.promotionCode
+    ? await evaluatePromotion(input.promotionCode, user.id, court.venueId, totalPrice)
+    : null;
+  const discount = promotion?.discount ?? 0;
   // Trả tại sân: không có hạn giữ chỗ. Khi mở thanh toán online: addMinutes(new Date(), env.BOOKING_HOLD_MINUTES)
   const expiresAt: Date | undefined = undefined;
 
@@ -235,6 +256,7 @@ export async function createBooking(user: AuthUser, input: CreateBookingInput) {
   try {
     let bookingId!: Types.ObjectId;
     await session.withTransaction(async () => {
+      if (promotion) await reservePromotionUse(promotion.promo._id, session);
       const [booking] = await BookingModel.create(
         [
           {
@@ -245,9 +267,12 @@ export async function createBooking(user: AuthUser, input: CreateBookingInput) {
             date: input.date,
             slots,
             startTime: slots[0],
-            endTime: prices.get(slots[slots.length - 1])!.end,
+            endTime,
             totalPrice,
-            finalPrice: totalPrice,
+            discount,
+            finalPrice: totalPrice - discount,
+            promotionId: promotion?.promo._id,
+            promotionCode: promotion?.promo.code,
             paymentMethod: input.paymentMethod,
             note: input.note,
             status: "pending",
@@ -400,6 +425,7 @@ export async function cancelBooking(id: string, viewer: AuthUser, reason?: strin
       );
       if (!res.modifiedCount) throw new ConflictError("Lượt đặt đã được hủy trước đó");
       await SlotLockModel.deleteMany({ bookingId: id }, { session });
+      if (booking.promotionId) await releasePromotionUse(booking.promotionId, session);
     });
   } finally {
     await session.endSession();

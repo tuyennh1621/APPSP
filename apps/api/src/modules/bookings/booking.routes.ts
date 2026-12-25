@@ -8,6 +8,7 @@ import {
   OwnerBookingsQuery,
 } from "@booking-sport/shared";
 import { requireAuth, requireRole } from "../../middleware/auth";
+import { bookingLimiter } from "../../middleware/rate-limit";
 import { asyncHandler } from "../../utils/asyncHandler";
 import * as bookings from "./booking.service";
 
@@ -27,6 +28,7 @@ bookingRouter.get(
 bookingRouter.post(
   "/bookings",
   requireAuth,
+  bookingLimiter,
   asyncHandler(async (req, res) => {
     res.status(201).json(await bookings.createBooking(req.user!, CreateBookingSchema.parse(req.body)));
   })

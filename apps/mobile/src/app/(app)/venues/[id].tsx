@@ -1,6 +1,7 @@
 import type { AvailabilitySlot, CourtDto } from '@booking-sport/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -15,6 +16,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAvailability, useVenue } from '@/hooks/use-venues';
 import { formatVND, nextDays } from '@/lib/format';
+import { watchCourts } from '@/lib/socket';
 import { thumb } from '@/lib/upload';
 
 const DAYS = nextDays(7);
@@ -47,6 +49,17 @@ export default function VenueDetailScreen() {
   const venue = useVenue(id);
   const [date, setDate] = useState(DAYS[0].date);
   const [selection, setSelection] = useState<Selection>(null);
+
+  const qc = useQueryClient();
+  const courtIds = venue.data?.courts.map((c) => c.id).join(',') ?? '';
+
+  // Cập nhật lịch trống ngay khi có người khác đặt/hủy (Socket.IO)
+  useEffect(() => {
+    if (!courtIds) return;
+    return watchCourts(courtIds.split(','), date, (courtId) => {
+      void qc.invalidateQueries({ queryKey: ['availability', courtId, date] });
+    });
+  }, [courtIds, date, qc]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const total = useMemo(() => selection?.slots.reduce((sum, s) => sum + s.price, 0) ?? 0, [selection]);
